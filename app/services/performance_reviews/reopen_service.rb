@@ -12,7 +12,7 @@ module PerformanceReviews
     end
 
     def call
-      membership = @user.active_membership_for(@review.company)
+      membership = CompanyMembership.effective_for(@user, @review.company)
       return Result.failure("Only HR can reopen reviews") unless membership&.hr_or_above?
       return Result.failure("You can't reopen your own review") if @review.employee_profile.company_membership.user_id == @user.id
       return Result.failure("Only submitted reviews can be reopened") unless @review.submitted?

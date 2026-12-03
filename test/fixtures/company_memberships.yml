@@ -35,3 +35,8 @@ emp_b:
   user: emp_b
   role: employee
   team: b_team
+# Same super admin also belongs to company B ("View as" is per company).
+admin_b:
+  company: studio_b
+  user: admin_a
+  role: super_admin

@@ -10,7 +10,7 @@ module PerformanceReviews
     end
 
     def call
-      membership = @user.active_membership_for(@review.company)
+      membership = CompanyMembership.effective_for(@user, @review.company)
       return Result.failure("Only HR can sign off reviews") unless membership&.hr_or_above?
       return Result.failure("You can't sign off your own review") if own_review?
       return Result.failure("Only submitted reviews can be signed off") unless @review.submitted?

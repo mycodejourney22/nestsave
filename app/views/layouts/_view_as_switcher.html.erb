@@ -1,0 +1,37 @@
+<%# "View as" switcher. Rendered only for a real super admin (@real_membership). %>
+<% slug         = @current_company.slug %>
+<% active_role  = @view_as_role || "super_admin" %>
+<% preview_team = ViewAs::EffectiveMembership.preview_team(@current_company) %>
+<% own_profile  = @real_membership.employee_profile %>
+<%
+  options = [
+    ["super_admin",  "Super admin",  nil],
+    ["hr_admin",     "HR admin",     nil],
+    ["team_manager", "Team manager", preview_team&.name],
+    ["employee",     "Employee",     "my profile"]
+  ]
+%>
+<div class="px-3 pt-3 pb-3 border-t border-white/10">
+  <p class="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-white/30">View as</p>
+  <div class="rounded-lg bg-[#0f1a14] p-1 space-y-0.5">
+    <% options.each do |role, label, detail| %>
+      <% active   = active_role == role %>
+      <% disabled = (role == "team_manager" && preview_team.nil?) || (role == "employee" && own_profile.nil?) %>
+      <% classes  = "w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors " +
+                    (active ? "bg-[#1D9E75] text-white font-semibold" : "text-white/70 hover:text-white hover:bg-white/5") +
+                    (disabled ? " opacity-40 cursor-not-allowed" : "") %>
+      <% text = capture do %>
+        <span class="truncate"><%= label %><% if detail %><span class="<%= active ? 'text-white/80' : 'text-white/40' %>"> · <%= detail %></span><% end %></span>
+        <% if active %><span aria-hidden="true">✓</span><% end %>
+      <% end %>
+      <% if active %>
+        <div class="<%= classes %>" aria-current="true"><%= text %></div>
+      <% elsif role == "super_admin" %>
+        <%= button_to view_as_path(slug), method: :delete, class: classes, form_class: "block" do %><%= text %><% end %>
+      <% else %>
+        <%= button_to view_as_path(slug), params: { role: role }, method: :post, class: classes, form_class: "block",
+              disabled: disabled, title: (disabled ? (role == "team_manager" ? "Create a team first" : "You have no employee profile here") : nil) do %><%= text %><% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>
