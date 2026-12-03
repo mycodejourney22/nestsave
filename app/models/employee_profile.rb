@@ -12,6 +12,7 @@ class EmployeeProfile < ApplicationRecord
   has_many :leave_balances,       dependent: :destroy
   has_many :leave_requests,       dependent: :destroy
   has_many :rota_entries,         dependent: :destroy
+  has_many :performance_reviews,  -> { kept }, dependent: :destroy
 
   EMPLOYMENT_TYPES = %w[full_time part_time contractor].freeze
 

@@ -1,0 +1,6 @@
+<% { quality: 4, productivity: 3, reliability: 3, teamwork: 4, client_handling: 3, initiative: 3 }.each do |k, v| %>
+a1_2025_<%= k %>:
+  performance_review: a1_2025
+  criterion: <%= k %>
+  score: <%= v %>
+<% end %>

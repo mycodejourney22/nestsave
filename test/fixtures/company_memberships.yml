@@ -1,0 +1,37 @@
+hr_a:
+  company: studio_a
+  user: hr_a
+  role: hr_admin
+admin_a:
+  company: studio_a
+  user: admin_a
+  role: super_admin
+manager_a:
+  company: studio_a
+  user: manager_a
+  role: team_manager
+  team: production
+emp_a1:
+  company: studio_a
+  user: emp_a1
+  role: employee
+  team: production
+emp_a2:
+  company: studio_a
+  user: emp_a2
+  role: employee
+  team: production
+emp_other_team:
+  company: studio_a
+  user: emp_other_team
+  role: employee
+  team: design
+hr_b:
+  company: studio_b
+  user: hr_b
+  role: hr_admin
+emp_b:
+  company: studio_b
+  user: emp_b
+  role: employee
+  team: b_team

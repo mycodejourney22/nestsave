@@ -43,6 +43,7 @@ module Admin
       existing_balances = LeaveBalance.for_employee_this_year(@profile).includes(:leave_type)
       @leave_balances   = existing_balances.index_by(&:leave_type_id)
       @leave_requests   = @profile.leave_requests.includes(:leave_type).order(requested_at: :desc)
+      load_performance_reviews if @tab == "performance"
     end
 
     def new_former
@@ -182,6 +183,17 @@ module Admin
     end
 
     private
+
+    # Confidential: HR only (enforced by require_hr!). HR can't see their own reviews.
+    def load_performance_reviews
+      @own_profile = @membership.user_id == current_user.id
+      return @performance_reviews = [] if @own_profile
+
+      @performance_reviews = PerformanceReviewPolicy.visible_to(@current_membership)
+                               .where(employee_profile_id: @profile.id)
+                               .includes(:review_cycle, :reviewer, :signer, :scores)
+                               .chronological.to_a
+    end
 
     def set_profile
       @profile = EmployeeProfile

@@ -1,0 +1,167 @@
+<%# Shared review form. Locals: review, update_url, submit_url, editable, crumbs, history_url (optional) %>
+<% profile  = review.employee_profile %>
+<% scores   = review.scores_by_criterion %>
+<% disabled = !editable %>
+
+<nav class="text-sm text-gray-400 mb-5">
+  <% crumbs.each_with_index do |(label, url), i| %>
+    <% if url %><%= link_to label, url, class: "hover:text-gray-600" %><% else %><span class="text-gray-900 font-medium"><%= label %></span><% end %>
+    <% if i < crumbs.size - 1 %><span class="mx-1">/</span><% end %>
+  <% end %>
+</nav>
+
+<div data-controller="review-score">
+  <%# Header %>
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-6 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-primary-50 text-primary-700 flex items-center justify-center text-lg font-semibold">
+        <%= initials_for(review.full_name) %>
+      </div>
+      <div>
+        <h1 class="text-xl font-semibold text-gray-900"><%= review.full_name || "—" %></h1>
+        <p class="text-sm text-gray-500 mt-0.5">
+          <%= [profile.job_title, profile.team&.name, (profile.employment_start_date && "Joined #{profile.employment_start_date.strftime('%b %Y')}")].compact.join(" · ") %>
+        </p>
+      </div>
+    </div>
+    <div class="text-right">
+      <p class="text-xs text-gray-400">Overall score</p>
+      <p class="mt-1"><span class="text-3xl font-semibold text-primary-600" data-review-score-target="overall"><%= review_score(review.overall_score) %></span><span class="text-gray-400 text-sm"> / 5</span></p>
+    </div>
+  </div>
+
+  <% if review.reopen_note.present? && review.draft? %>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 mb-6 text-sm text-amber-800">
+      <span class="font-semibold">Sent back by HR:</span> <%= review.reopen_note %>
+    </div>
+  <% end %>
+
+  <% unless editable %>
+    <div class="rounded-2xl border border-gray-200 bg-gray-50 px-5 py-4 mb-6 text-sm text-gray-600">
+      This review is <%= review.status_label.downcase %> and can no longer be edited.
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <%= form_with url: update_url, method: :patch, scope: :performance_review, class: "lg:col-span-2 space-y-6" do |f| %>
+
+      <%# 1. Scores %>
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+        <h2 class="text-base font-semibold text-gray-900">1. Scores</h2>
+        <p class="text-sm text-gray-500 mt-0.5 mb-2">1 = well below expectations · 3 = meets expectations · 5 = outstanding</p>
+        <div class="divide-y divide-gray-100">
+          <% PerformanceReview::CRITERIA.each do |c| %>
+            <fieldset class="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <legend class="sr-only"><%= c[:label] %></legend>
+              <div>
+                <p class="text-sm font-medium text-gray-900"><%= c[:label] %></p>
+                <p class="text-xs text-gray-500 mt-0.5"><%= c[:hint] %></p>
+              </div>
+              <div class="flex gap-2">
+                <% (1..5).each do |n| %>
+                  <label class="cursor-pointer">
+                    <input type="radio" class="peer sr-only" name="performance_review[scores][<%= c[:key] %>]" value="<%= n %>"
+                           <%= "checked" if scores[c[:key]] == n %> <%= "disabled" if disabled %>
+                           data-review-score-target="score" data-action="change->review-score#update">
+                    <span class="w-11 h-11 flex items-center justify-center rounded-xl border border-gray-200 text-sm font-medium text-gray-700
+                                 hover:border-primary-400 peer-checked:bg-primary-500 peer-checked:border-primary-500 peer-checked:text-white
+                                 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-300 peer-disabled:cursor-not-allowed transition-colors"><%= n %></span>
+                  </label>
+                <% end %>
+              </div>
+            </fieldset>
+          <% end %>
+        </div>
+      </div>
+
+      <%# 2. Strengths & weaknesses %>
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+        <h2 class="text-base font-semibold text-gray-900 mb-4">2. Strengths &amp; weaknesses</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <%= f.label :strengths, "Strengths", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+            <%= f.text_area :strengths, value: review.strengths, rows: 4, disabled: disabled,
+                  class: "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-50" %>
+          </div>
+          <div>
+            <%= f.label :weaknesses, "Weaknesses", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+            <%= f.text_area :weaknesses, value: review.weaknesses, rows: 4, disabled: disabled,
+                  class: "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-50" %>
+          </div>
+        </div>
+      </div>
+
+      <%# 3. Recommendation %>
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+        <h2 class="text-base font-semibold text-gray-900 mb-4">3. Recommendation</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <% PerformanceReview::RECOMMENDATIONS.each do |key, meta| %>
+            <label class="cursor-pointer">
+              <input type="radio" class="peer sr-only" name="performance_review[recommendation]" value="<%= key %>"
+                     <%= "checked" if review.recommendation == key %> <%= "disabled" if disabled %>
+                     data-review-score-target="recommendation" data-action="change->review-score#update">
+              <span class="block rounded-xl border border-gray-200 px-4 py-3 hover:border-primary-300
+                           peer-checked:border-primary-500 peer-checked:bg-primary-50 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-300 transition-colors">
+                <span class="block text-sm font-medium text-gray-900"><%= meta[:label] %></span>
+                <span class="block text-xs text-gray-500 mt-0.5"><%= meta[:hint] %></span>
+              </span>
+            </label>
+          <% end %>
+        </div>
+
+        <div class="mt-5 <%= 'hidden' unless review.recommend_train? %>" data-review-score-target="training">
+          <%= f.label :training_needed, "Training needed in", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+          <%= f.text_field :training_needed, value: review.training_needed, disabled: disabled,
+                class: "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-50" %>
+        </div>
+
+        <div class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 <%= 'hidden' unless review.recommend_exit_process? %>"
+             data-review-score-target="exitWarning">
+          This starts a formal process with HR: warnings, a performance plan and time to improve. It is not a dismissal.
+        </div>
+
+        <div class="mt-5">
+          <%= f.label :justification, "Why? (links the recommendation to the scores)", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+          <%= f.text_area :justification, value: review.justification, rows: 3, disabled: disabled,
+                class: "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-50" %>
+        </div>
+      </div>
+
+      <% if editable %>
+        <div class="flex justify-end gap-3">
+          <%= f.button "Save draft", type: "submit",
+                class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium shadow-sm" %>
+          <%= f.button "Submit to HR", type: "submit", formaction: submit_url,
+                data: { turbo_confirm: "Submit this review to HR? You won't be able to edit it unless HR sends it back." },
+                class: "bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold" %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%# Side panel %>
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+        <% if @previous_review %>
+          <h3 class="text-sm font-semibold text-gray-900 mb-3">Last cycle · <%= @previous_review.review_cycle.name %></h3>
+          <dl class="space-y-2 text-sm">
+            <div class="flex justify-between"><dt class="text-gray-500">Score</dt><dd class="font-semibold text-gray-900"><%= review_score(@previous_review.overall_score) %></dd></div>
+            <div class="flex justify-between"><dt class="text-gray-500">Recommendation</dt><dd class="font-semibold text-gray-900"><%= @previous_review.recommendation_label || "—" %></dd></div>
+          </dl>
+          <% if @previous_review.weaknesses.present? %>
+            <p class="text-sm text-gray-600 mt-3">“<%= @previous_review.weaknesses %>”</p>
+          <% end %>
+          <% if local_assigns[:history_url] %>
+            <%= link_to "See full history →", history_url, class: "inline-block mt-3 text-sm font-medium text-primary-600 hover:text-primary-700" %>
+          <% end %>
+        <% else %>
+          <h3 class="text-sm font-semibold text-gray-900 mb-1">Last cycle</h3>
+          <p class="text-sm text-gray-500">No earlier review on record.</p>
+        <% end %>
+      </div>
+
+      <div class="rounded-2xl bg-primary-50 px-5 py-4 text-sm text-primary-800">
+        <span class="font-semibold">Confidential.</span> Only you and HR can see this review. It is never shown to the employee.
+      </div>
+    </div>
+  </div>
+</div>

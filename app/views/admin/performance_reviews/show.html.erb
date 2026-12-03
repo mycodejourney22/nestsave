@@ -1,0 +1,134 @@
+<%# Admin — single review. Confidential: HR only. %>
+<% profile = @review.employee_profile %>
+<% scores  = @review.scores_by_criterion %>
+<% card    = "bg-white rounded-2xl border border-gray-200 shadow-sm p-6" %>
+
+<nav class="text-sm text-gray-400 mb-5">
+  <%= link_to "Performance reviews", admin_review_cycle_path(@current_company.slug, @review.review_cycle), class: "hover:text-gray-600" %>
+  <span class="mx-1">/</span>
+  <%= link_to @review.review_cycle.name, admin_review_cycle_path(@current_company.slug, @review.review_cycle), class: "hover:text-gray-600" %>
+  <span class="mx-1">/</span>
+  <span class="text-gray-900 font-medium"><%= @review.full_name %></span>
+</nav>
+
+<div class="<%= card %> mb-6 flex flex-wrap items-center justify-between gap-4">
+  <div class="flex items-center gap-4">
+    <div class="w-14 h-14 rounded-2xl bg-primary-50 text-primary-700 flex items-center justify-center text-lg font-semibold"><%= initials_for(@review.full_name) %></div>
+    <div>
+      <h1 class="text-xl font-semibold text-gray-900"><%= @review.full_name %></h1>
+      <p class="text-sm text-gray-500 mt-0.5"><%= [profile.job_title, profile.team&.name].compact.join(" · ") %></p>
+      <div class="flex items-center gap-2 mt-2">
+        <%= review_status_pill(@review) %>
+        <% if @review.reviewer %><span class="text-xs text-gray-500">by <%= @review.reviewer.full_name %></span><% end %>
+        <% if @review.signed_off_at %><span class="text-xs text-gray-500">· signed off <%= @review.signed_off_at.strftime("%-d %b %Y") %> by <%= @review.signer&.full_name %></span><% end %>
+      </div>
+    </div>
+  </div>
+  <div class="flex items-center gap-6">
+    <div class="text-right">
+      <p class="text-xs text-gray-400">Overall score</p>
+      <p><span class="text-3xl font-semibold text-primary-600"><%= review_score(@review.overall_score) %></span><span class="text-sm text-gray-400"> / 5</span></p>
+    </div>
+    <div class="flex flex-col gap-2">
+      <% if policy(@review).edit? %>
+        <%= link_to (@review.not_started? ? "Start review" : "Continue review"), edit_admin_performance_review_path(@current_company.slug, @review),
+              class: "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold text-center" %>
+      <% end %>
+      <% if policy(@review).sign_off? %>
+        <%= button_to "Sign off", sign_off_admin_performance_review_path(@current_company.slug, @review), method: :patch,
+              data: { turbo_confirm: "Sign off this review? It becomes read-only." },
+              class: "w-full bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" %>
+      <% end %>
+      <% if policy(@review).remind? %>
+        <%= button_to "Remind reviewer", remind_admin_performance_review_path(@current_company.slug, @review), method: :patch,
+              class: "w-full bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium" %>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<div class="rounded-2xl border border-gray-200 bg-gray-50 px-5 py-3 mb-6 text-sm text-gray-600 flex items-center gap-2">
+  <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+  <span><span class="font-semibold">Confidential.</span> Only HR admins and the reviewing manager can see this review. It is never shown to the employee.</span>
+</div>
+
+<% if @review.not_started? %>
+  <div class="<%= card %> text-sm text-gray-500">The reviewer hasn't started this review yet.</div>
+<% else %>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-6">
+      <div class="<%= card %>">
+        <h2 class="text-base font-semibold text-gray-900 mb-2">Scores</h2>
+        <div class="divide-y divide-gray-100">
+          <% PerformanceReview::CRITERIA.each do |c| %>
+            <div class="flex items-center justify-between py-3">
+              <div>
+                <p class="text-sm font-medium text-gray-900"><%= c[:label] %></p>
+                <p class="text-xs text-gray-500"><%= c[:hint] %></p>
+              </div>
+              <span class="text-sm font-semibold text-gray-900"><%= scores[c[:key]] || "—" %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="<%= card %> grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <h3 class="text-sm font-semibold text-primary-700 mb-1">Strengths</h3>
+          <p class="text-sm text-gray-700 whitespace-pre-line"><%= @review.strengths.presence || "—" %></p>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-amber-700 mb-1">Weaknesses</h3>
+          <p class="text-sm text-gray-700 whitespace-pre-line"><%= @review.weaknesses.presence || "—" %></p>
+        </div>
+      </div>
+
+      <div class="<%= card %>">
+        <div class="flex items-center gap-3 mb-3">
+          <h2 class="text-base font-semibold text-gray-900">Recommendation</h2>
+          <%= recommendation_pill(@review.recommendation) %>
+        </div>
+        <% if @review.recommend_train? && @review.training_needed.present? %>
+          <p class="text-sm text-gray-700 mb-2"><span class="font-medium">Training needed in:</span> <%= @review.training_needed %></p>
+        <% end %>
+        <p class="text-sm text-gray-700 whitespace-pre-line"><span class="font-medium">Why:</span> <%= @review.justification.presence || "—" %></p>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <% if policy(@review).reopen? %>
+        <div class="<%= card %>">
+          <h3 class="text-sm font-semibold text-gray-900 mb-2">Send back to reviewer</h3>
+          <%= form_with url: reopen_admin_performance_review_path(@current_company.slug, @review), method: :patch do |f| %>
+            <%= f.text_area :note, rows: 3, required: true, placeholder: "What needs changing?",
+                  class: "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+            <%= f.submit "Send back", class: "mt-2 w-full bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <div class="<%= card %>">
+        <h3 class="text-sm font-semibold text-gray-900 mb-1">Follow-up</h3>
+        <p class="text-xs text-gray-500 mb-2">What actually happened, e.g. “Course completed Mar 2027”.</p>
+        <% if policy(@review).update_follow_up? %>
+          <%= form_with url: update_follow_up_admin_performance_review_path(@current_company.slug, @review), method: :patch, scope: :performance_review do |f| %>
+            <%= f.text_area :follow_up, value: @review.follow_up, rows: 3,
+                  class: "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+            <%= f.submit "Save follow-up", class: "mt-2 w-full bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer" %>
+          <% end %>
+        <% else %>
+          <p class="text-sm text-gray-700"><%= @review.follow_up.presence || "Available once the review is signed off." %></p>
+        <% end %>
+      </div>
+
+      <% if @previous_review %>
+        <div class="<%= card %>">
+          <h3 class="text-sm font-semibold text-gray-900 mb-2">Last cycle · <%= @previous_review.review_cycle.name %></h3>
+          <p class="text-sm text-gray-600">Score <span class="font-semibold text-gray-900"><%= review_score(@previous_review.overall_score) %></span> · <%= @previous_review.recommendation_label || "—" %></p>
+          <%= link_to "See full history →", admin_employee_profile_path(@current_company.slug, profile, tab: "performance"),
+                class: "inline-block mt-2 text-sm font-medium text-primary-600 hover:text-primary-700" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

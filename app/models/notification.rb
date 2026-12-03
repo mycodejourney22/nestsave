@@ -12,6 +12,7 @@ class Notification < ApplicationRecord
     advance_disbursed advance_repayment_deducted advance_settled
     leave_requested leave_approved leave_declined
     payslip_ready
+    review_cycle_opened review_submitted review_reopened review_reminder
   ].freeze
 
   enum :channel, { email: "email", in_app: "in_app" }

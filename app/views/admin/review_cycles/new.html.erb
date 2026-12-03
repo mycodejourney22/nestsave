@@ -1,0 +1,38 @@
+<%# Admin — New review cycle %>
+<% input = "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+<div class="max-w-xl">
+  <nav class="text-sm text-gray-400 mb-5">
+    <%= link_to "Performance reviews", admin_review_cycles_path(@current_company.slug), class: "hover:text-gray-600" %>
+    <span class="mx-1">/</span><span class="text-gray-900 font-medium">New cycle</span>
+  </nav>
+  <h1 class="text-2xl font-semibold text-gray-900 mb-6">New review cycle</h1>
+
+  <%= form_with model: @cycle, url: admin_review_cycles_path(@current_company.slug), class: "bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-5" do |f| %>
+    <% if @cycle.errors.any? %>
+      <div class="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700"><%= @cycle.errors.full_messages.to_sentence %></div>
+    <% end %>
+    <div>
+      <%= f.label :name, class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+      <%= f.text_field :name, class: input, required: true %>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <%= f.label :period_start, "Period start", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+        <%= f.date_field :period_start, class: input, required: true %>
+      </div>
+      <div>
+        <%= f.label :period_end, "Period end", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+        <%= f.date_field :period_end, class: input, required: true %>
+      </div>
+    </div>
+    <div>
+      <%= f.label :manager_due_on, "Managers' deadline", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+      <%= f.date_field :manager_due_on, class: input, required: true %>
+    </div>
+    <p class="text-xs text-gray-500">The cycle is created as a draft. Opening it creates a review for every active employee and notifies their reviewers.</p>
+    <div class="flex justify-end gap-3">
+      <%= link_to "Cancel", admin_review_cycles_path(@current_company.slug), class: "px-4 py-2.5 text-sm font-medium text-gray-600" %>
+      <%= f.submit "Create cycle", class: "bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" %>
+    </div>
+  <% end %>
+</div>

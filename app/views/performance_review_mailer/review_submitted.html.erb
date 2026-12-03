@@ -1,0 +1,17 @@
+<h1 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:bold;color:#111827;line-height:1.2;">
+  A review is awaiting sign-off
+</h1>
+<p style="margin:0 0 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#374151;line-height:1.6;">
+  The <%= @review.review_cycle.name %> review for <%= @review.full_name %> has been submitted and needs HR sign-off.
+</p>
+
+<table cellpadding="0" cellspacing="0" border="0" role="presentation">
+  <tr>
+    <td style="border-radius:6px;background-color:#1D9E75;">
+      <a href="<%= @url %>" style="display:inline-block;padding:12px 24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;line-height:1.2;">Open review &rarr;</a>
+    </td>
+  </tr>
+</table>
+<p style="margin:24px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6b7280;line-height:1.6;">
+  Performance reviews are confidential. Only HR and the reviewing manager can see them.
+</p>

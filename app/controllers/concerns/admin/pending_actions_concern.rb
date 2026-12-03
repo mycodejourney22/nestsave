@@ -106,6 +106,28 @@ module Admin
           }
         end
 
+      # Performance reviews awaiting HR sign-off — medium priority, HR only (confidential)
+      if @current_membership&.hr_or_above?
+        PerformanceReviewPolicy.visible_to(@current_membership)
+          .submitted
+          .includes(:review_cycle, employee_profile: { company_membership: :user })
+          .order(submitted_at: :asc)
+          .each do |r|
+            actions << {
+              type:          :review,
+              priority:      :medium,
+              record:        r,
+              name:          r.employee_profile.company_membership.display_name,
+              description:   "Performance review awaiting sign-off",
+              sub:           r.review_cycle.name,
+              time:          r.submitted_at || r.updated_at,
+              approvable:    false,
+              action_label:  "Review",
+              action_path:   admin_performance_review_path(@current_company.slug, r)
+            }
+          end
+      end
+
       # Expiring invites — medium priority
       @current_company.company_memberships
         .kept

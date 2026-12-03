@@ -1,0 +1,106 @@
+<%# Performance tab — confidential, HR only. Never render this outside admin. %>
+<% card = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+
+<div class="rounded-2xl border border-gray-200 bg-gray-50 px-5 py-3 mb-6 text-sm text-gray-600 flex items-center gap-2">
+  <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+  <span><span class="font-semibold">Confidential.</span> Only HR admins and the reviewing manager can see performance reviews. The employee can't see this tab or any of its contents on their own profile.</span>
+</div>
+
+<% if @own_profile %>
+  <div class="<%= card %> py-14 text-center text-sm text-gray-500">You can't view your own performance reviews.</div>
+<% elsif @performance_reviews.empty? %>
+  <div class="<%= card %> py-14 text-center text-sm text-gray-500">No performance reviews on record yet.</div>
+<% else %>
+  <% scored  = @performance_reviews.select(&:overall_score) %>
+  <% current = scored.last %>
+  <% prior   = scored[-2] %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <%# Overall score by cycle: plain Tailwind bars %>
+    <div class="<%= card %> p-5">
+      <h2 class="text-base font-semibold text-gray-900">Overall score by year</h2>
+      <p class="text-xs text-gray-500 mb-4">Out of 5</p>
+      <% if scored.empty? %>
+        <p class="text-sm text-gray-400 py-10 text-center">No scores yet.</p>
+      <% else %>
+        <div class="flex items-end justify-around gap-4 h-44 pt-6">
+          <% scored.last(6).each do |r| %>
+            <% latest = r.equal?(current) %>
+            <div class="flex flex-col items-center justify-end h-full flex-1 max-w-[64px]">
+              <span class="text-xs font-semibold text-gray-900 mb-1"><%= review_score(r.overall_score) %></span>
+              <div class="w-full rounded-t-lg <%= latest ? 'bg-primary-500' : 'bg-primary-200' %>"
+                   style="height: <%= (r.overall_score.to_f / 5 * 100).round %>%"
+                   title="<%= r.review_cycle.name %>: <%= review_score(r.overall_score) %>"></div>
+              <span class="text-xs text-gray-500 mt-2 whitespace-nowrap"><%= r.review_cycle.period_end.year %></span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Per-criterion comparison %>
+    <div class="<%= card %> p-5">
+      <% if current %>
+        <h2 class="text-base font-semibold text-gray-900"><%= current.review_cycle.period_end.year %><% if prior %> vs <%= prior.review_cycle.period_end.year %><% end %> by area</h2>
+        <p class="text-xs text-gray-500 mb-3"><%= prior ? "Change since last review" : "First scored review" %></p>
+        <% now_scores  = current.scores_by_criterion %>
+        <% then_scores = prior ? prior.scores_by_criterion : {} %>
+        <div class="divide-y divide-gray-100">
+          <% PerformanceReview::CRITERIA.each do |c| %>
+            <% a = now_scores[c[:key]]; b = then_scores[c[:key]] %>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-sm text-gray-700"><%= c[:label] %></span>
+              <span class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-gray-900"><%= a || "—" %></span>
+                <span class="text-xs w-6 text-right">
+                  <% if a && b && a > b %><span class="text-primary-600">▲<%= a - b %></span>
+                  <% elsif a && b && a < b %><span class="text-red-600">▼<%= b - a %></span>
+                  <% else %><span class="text-gray-300">–</span><% end %>
+                </span>
+              </span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <%# History %>
+  <div class="<%= card %> p-5">
+    <h2 class="text-base font-semibold text-gray-900 mb-4">Review history</h2>
+    <div class="space-y-3">
+      <% @performance_reviews.reverse_each do |r| %>
+        <%= link_to admin_performance_review_path(@current_company.slug, r),
+              class: "block rounded-xl border border-gray-200 hover:border-gray-300 p-4 grid grid-cols-1 md:grid-cols-4 gap-4 transition-colors" do %>
+          <div>
+            <p class="text-sm font-semibold text-gray-900"><%= r.review_cycle.name %></p>
+            <p class="text-xs text-gray-500 mt-0.5">
+              <%= r.reviewer ? "by #{r.reviewer.full_name} · " : "" %><%=
+                case r.status
+                when "signed_off" then "Signed off #{r.signed_off_at&.strftime('%-d %b %Y')}"
+                when "submitted"  then "Awaiting HR sign-off"
+                else r.review_cycle.closed? ? "Incomplete" : r.status_label
+                end %>
+            </p>
+            <div class="flex items-center gap-2 mt-2">
+              <span class="text-xl font-semibold text-primary-600"><%= review_score(r.overall_score) %></span>
+              <%= recommendation_pill(r.recommendation) if r.recommendation %>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-primary-700 mb-1">Strengths</p>
+            <p class="text-sm text-gray-700"><%= r.strengths.presence&.truncate(160) || "—" %></p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-amber-700 mb-1">Weaknesses</p>
+            <p class="text-sm text-gray-700"><%= r.weaknesses.presence&.truncate(160) || "—" %></p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-gray-900 mb-1">Follow-up</p>
+            <p class="text-sm text-gray-700"><%= r.follow_up.presence&.truncate(160) || (r.recommend_train? && r.training_needed.present? ? "Planned: #{r.training_needed}" : "—") %></p>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

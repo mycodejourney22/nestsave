@@ -1,0 +1,33 @@
+<%# Manager — reviews of their own team. Confidential: never linked from employee pages. %>
+<div class="mb-7">
+  <h1 class="text-2xl font-semibold text-gray-900">Reviews to complete</h1>
+  <p class="text-gray-500 text-sm mt-1">Year-end reviews for your team. Only you and HR can see them.</p>
+</div>
+
+<% if @reviews.empty? %>
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col items-center justify-center py-16 text-center px-8">
+    <p class="text-sm font-semibold text-gray-900 mb-1">No reviews right now</p>
+    <p class="text-xs text-gray-400">You'll be notified when HR opens a review cycle.</p>
+  </div>
+<% else %>
+  <% [["To do", @pending], ["Submitted", @completed]].each do |heading, list| %>
+    <% next if list.empty? %>
+    <h2 class="text-sm font-semibold text-gray-900 mb-3 mt-6"><%= heading %> <span class="text-gray-400 font-normal">· <%= list.size %></span></h2>
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm divide-y divide-gray-100 overflow-hidden">
+      <% list.each do |review| %>
+        <div class="flex items-center gap-4 px-5 py-4">
+          <div class="w-9 h-9 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center text-xs font-semibold"><%= initials_for(review.full_name) %></div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-900"><%= review.full_name || "—" %></p>
+            <p class="text-xs text-gray-500"><%= [review.employee_profile.job_title, review.review_cycle.name, "due #{review.review_cycle.manager_due_on.strftime('%-d %b')}"].compact.join(" · ") %></p>
+          </div>
+          <span class="text-sm font-semibold text-gray-900 w-10 text-right"><%= review_score(review.overall_score) %></span>
+          <%= review_status_pill(review) %>
+          <%= link_to (review.editable? ? (review.not_started? ? "Start" : "Continue") : "View"),
+                edit_manager_performance_review_path(@current_company.slug, review),
+                class: "text-sm font-medium text-primary-600 hover:text-primary-700 w-16 text-right" %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

@@ -47,6 +47,9 @@ gem "sidekiq", "~> 7.2"
 gem "sidekiq-scheduler", "~> 5.0"
 gem "ostruct"
 
+# CSV exports (payroll, performance reviews): no longer a default gem from Ruby 3.4
+gem "csv"
+
 # Rate limiting / bot protection
 gem "rack-attack", "~> 6.7"
 
