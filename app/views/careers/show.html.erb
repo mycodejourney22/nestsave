@@ -1,0 +1,10 @@
+<% content_for :title, "#{@opening.title} · #{@current_company.name}" %>
+<%= render layout: "careers/shell" do %>
+  <div class="max-w-3xl mx-auto px-5 py-10">
+    <%= render "careers/opening_details", opening: @opening %>
+    <div class="mt-8">
+      <%= link_to "Apply for this role", new_career_application_path(@current_company.slug, @opening.slug),
+            class: "inline-flex items-center justify-center bg-primary-500 hover:bg-primary-600 text-white font-semibold px-6 py-3 rounded-xl text-base" %>
+    </div>
+  </div>
+<% end %>

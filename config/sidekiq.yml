@@ -10,3 +10,7 @@
     cron: "0 6 * * *"
     class: ScheduleMonthEndJobsJob
     queue: scheduler
+  purge_expired_candidates:
+    cron: "30 3 * * *"
+    class: PurgeExpiredCandidatesJob
+    queue: scheduler

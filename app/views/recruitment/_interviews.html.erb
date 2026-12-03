@@ -1,0 +1,92 @@
+<%# Interviews card. Locals: application, interviews, admin (bool), interviewers (admin only). %>
+<% slug = @current_company.slug %>
+<% input = RecruitmentHelper::INPUT_CLASS %>
+<% label = RecruitmentHelper::LABEL_CLASS %>
+<section id="interviews" class="<%= RecruitmentHelper::CARD_CLASS %> p-5">
+  <details>
+    <summary class="flex items-center justify-between cursor-pointer list-none">
+      <h2 class="text-sm font-semibold text-gray-900">Interviews</h2>
+      <% if admin %><span class="text-sm font-semibold text-primary-600 hover:text-primary-700">+ Schedule interview</span><% end %>
+    </summary>
+    <% if admin %>
+      <%= form_with url: admin_job_application_interviews_path(slug, application), scope: :interview, method: :post,
+            class: "mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3" do |f| %>
+        <div>
+          <%= f.label :scheduled_at, "Date and time", class: label %>
+          <%= f.datetime_local_field :scheduled_at, required: true, class: input %>
+        </div>
+        <div>
+          <%= f.label :mode, "Mode", class: label %>
+          <%= f.select :mode, Interview::MODES.map { |k, v| [v, k] }, { selected: "video" }, class: input %>
+        </div>
+        <div>
+          <%= f.label :location_or_link, "Location or link", class: label %>
+          <%= f.text_field :location_or_link, class: input, placeholder: "Room, address or video link" %>
+        </div>
+        <div>
+          <%= f.label :interviewer_id, "Interviewer", class: label %>
+          <%= f.select :interviewer_id, interviewers.map { |m| [interviewer_label(m.user, @current_company), m.user_id] },
+                { include_blank: "Not set" }, class: input %>
+        </div>
+        <div class="sm:col-span-2">
+          <%= f.submit "Schedule interview", class: RecruitmentHelper::PRIMARY_BTN %>
+        </div>
+      <% end %>
+    <% end %>
+  </details>
+
+  <div class="space-y-3 mt-4">
+    <% if interviews.empty? %>
+      <p class="text-sm text-gray-500">No interviews yet.</p>
+    <% end %>
+    <% interviews.each do |iv| %>
+      <% pending = !iv.feedback_given? %>
+      <% can_feedback = admin || iv.interviewer_id == current_user.id %>
+      <div class="rounded-xl p-4 <%= pending ? 'border border-dashed border-gray-300' : 'border border-gray-200' %>">
+        <div class="flex items-start justify-between gap-3">
+          <p class="text-sm font-semibold text-gray-900"><%= iv.mode_label %> with <%= interviewer_label(iv.interviewer, @current_company) %></p>
+          <%= recommendation_badge(iv) %>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">
+          <%= in_company_zone(iv.scheduled_at, @current_company).strftime("%a %-d %b %Y, %H:%M") %>
+          · <%= iv.score ? "Score #{iv.score} / 5" : "Feedback not yet given" %>
+          <% if iv.location_or_link.present? %> · <%= iv.location_or_link %><% end %>
+        </p>
+        <% if iv.feedback.present? %>
+          <div class="text-sm text-gray-700 mt-2"><%= simple_format(h(iv.feedback), {}, sanitize: false) %></div>
+        <% end %>
+
+        <% if can_feedback %>
+          <details class="mt-3">
+            <summary class="inline-flex cursor-pointer list-none text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 px-3 py-1.5 rounded-lg">
+              <%= pending ? "Add feedback" : "Edit feedback" %>
+            </summary>
+            <%= form_with url: admin ? admin_job_application_interview_path(slug, application, iv) : manager_job_application_interview_path(slug, application, iv),
+                  method: :patch, scope: :interview, class: "mt-3 space-y-3" do |f| %>
+              <div>
+                <%= f.label :feedback, "Feedback", class: label %>
+                <%= f.text_area :feedback, value: iv.feedback, rows: 3, class: input %>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <%= f.label :score, "Score", class: label %>
+                  <%= f.select :score, (1..5).map { |n| ["#{n} / 5", n] }, { include_blank: "No score", selected: iv.score }, class: input %>
+                </div>
+                <div>
+                  <%= f.label :recommendation, "Recommendation", class: label %>
+                  <%= f.select :recommendation, Interview::RECOMMENDATIONS.map { |k, v| [v[:label], k] },
+                        { include_blank: "Not set", selected: iv.recommendation }, class: input %>
+                </div>
+              </div>
+              <%= f.submit "Save feedback", class: RecruitmentHelper::PRIMARY_BTN %>
+            <% end %>
+            <% if admin %>
+              <%= button_to "Remove interview", admin_job_application_interview_path(slug, application, iv), method: :delete,
+                    class: "mt-2 text-xs text-red-600 hover:underline", form: { data: { turbo_confirm: "Remove this interview?" } } %>
+            <% end %>
+          </details>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>

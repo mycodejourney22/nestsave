@@ -1,0 +1,68 @@
+# Recruitment fixtures. studio_a has its careers page on; studio_b doesn't.
+<% full = { summary: "Help our team.", description: "About the role.", responsibilities: "- Do things", requirements: "- Be good" } %>
+prod_designer:
+  company: studio_a
+  team: production
+  hiring_manager: manager_a
+  title: Junior designer
+  slug: junior-designer
+  status: open
+  employment_type: full_time
+  work_arrangement: on_site
+  location: Manchester
+  salary_min: 24000
+  salary_max: 28000
+  salary_period: year
+  salary_visible: true
+  closes_on: <%= 30.days.from_now.to_date %>
+  opened_at: <%= 10.days.ago.to_fs(:db) %>
+<% full.each do |k, v| %>  <%= k %>: <%= v.to_json %>
+<% end %>
+design_editor:
+  company: studio_a
+  team: design
+  title: Video editor
+  slug: video-editor
+  status: open
+  employment_type: full_time
+  opened_at: <%= 10.days.ago.to_fs(:db) %>
+<% full.each do |k, v| %>  <%= k %>: <%= v.to_json %>
+<% end %>
+draft_role:
+  company: studio_a
+  team: production
+  title: Draft role
+  slug: draft-role
+  status: draft
+closed_role:
+  company: studio_a
+  team: production
+  title: Closed role
+  slug: closed-role
+  status: closed
+  employment_type: part_time
+  opened_at: <%= 60.days.ago.to_fs(:db) %>
+  closed_at: <%= 5.days.ago.to_fs(:db) %>
+<% full.each do |k, v| %>  <%= k %>: <%= v.to_json %>
+<% end %>
+expired_role:
+  company: studio_a
+  team: production
+  title: Expired role
+  slug: expired-role
+  status: open
+  employment_type: full_time
+  closes_on: <%= 2.days.ago.to_date %>
+  opened_at: <%= 40.days.ago.to_fs(:db) %>
+<% full.each do |k, v| %>  <%= k %>: <%= v.to_json %>
+<% end %>
+b_role:
+  company: studio_b
+  team: b_team
+  title: Studio B role
+  slug: b-role
+  status: open
+  employment_type: full_time
+  opened_at: <%= 10.days.ago.to_fs(:db) %>
+<% full.each do |k, v| %>  <%= k %>: <%= v.to_json %>
+<% end %>

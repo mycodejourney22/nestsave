@@ -1,0 +1,43 @@
+<%# Candidate page header. Locals: application, admin (bool). %>
+<% slug = @current_company.slug %>
+<% c = application.candidate %>
+<% cv_path = admin ? cv_admin_job_application_path(slug, application, disposition: "attachment")
+                   : cv_manager_job_application_path(slug, application, disposition: "attachment") %>
+<div class="<%= RecruitmentHelper::CARD_CLASS %> p-5 md:p-6 mb-5">
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="flex items-start gap-4 min-w-0">
+      <%= initials_avatar(c.initials, size: :lg) %>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl font-bold text-gray-900"><%= c.full_name %></h1>
+          <%= stage_badge(application.stage) %>
+        </div>
+        <p class="text-sm text-gray-600 mt-0.5">
+          Applied for <strong class="font-semibold text-gray-900"><%= application.opening_title %></strong>
+          · <%= application.created_at.strftime("%-d %b %Y") %> · via <%= application.source_line %>
+        </p>
+        <p class="text-sm text-gray-500 mt-0.5 break-words">
+          <%= c.contact_line %>
+          <% if c.linkedin_url.present? %>
+            · <%= link_to "Link", c.linkedin_url, target: "_blank", rel: "noopener noreferrer nofollow", class: "text-primary-600 hover:underline" %>
+          <% end %>
+        </p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+      <% if application.cv.attached? %>
+        <%= link_to "Download CV", cv_path, class: RecruitmentHelper::OUTLINE_BTN, data: { turbo: false } %>
+      <% end %>
+      <% if admin %>
+        <% if application.employee_profile %>
+          <%= link_to "View employee profile", admin_employee_profile_path(slug, application.employee_profile), class: RecruitmentHelper::PRIMARY_BTN %>
+        <% elsif application.stage_hired? %>
+          <%= link_to "Convert to employee", convert_to_employee_admin_job_application_path(slug, application), class: RecruitmentHelper::PRIMARY_BTN %>
+        <% else %>
+          <span class="inline-flex items-center justify-center bg-gray-200 text-gray-400 font-semibold px-4 py-2.5 rounded-xl text-sm cursor-not-allowed"
+                title="Available once the candidate is Hired" aria-disabled="true">Convert to employee</span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

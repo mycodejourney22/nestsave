@@ -9,6 +9,16 @@ Rails.application.routes.draw do
     # Super admin "View as" role preview (session only)
     resource :view_as, only: [:create, :destroy], controller: "view_as"
 
+    # Public careers pages: no login. Fixed paths must come before :opening_slug.
+    get  "careers",                     to: "careers#index",               as: :careers
+    get  "careers/apply",               to: "careers/applications#new",    as: :new_general_application
+    post "careers/apply",               to: "careers/applications#create", as: :general_applications
+    get  "careers/thanks",              to: "careers#thanks",              as: :careers_thanks
+    get  "careers/privacy",             to: "careers#privacy",             as: :careers_privacy
+    get  "careers/:opening_slug",       to: "careers#show",                as: :career
+    get  "careers/:opening_slug/apply", to: "careers/applications#new",    as: :new_career_application
+    post "careers/:opening_slug/apply", to: "careers/applications#create", as: :career_applications
+
     namespace :employee do
       get  "dashboard", to: "dashboard#show", as: :dashboard
 
@@ -122,6 +132,34 @@ Rails.application.routes.draw do
         end
       end
 
+      # Recruitment: HR only. Never add these to the employee namespace.
+      # Must come before `resources :job_openings`, or "general" is read as an :id.
+      get   "job_openings/general", to: "job_openings#general", as: :general_job_applications
+      patch "careers_settings",     to: "careers_settings#update", as: :careers_settings
+      resources :job_openings do
+        member do
+          patch :publish
+          patch :close
+          patch :reopen
+          post  :duplicate
+          get   :preview
+        end
+      end
+      resources :candidates, only: [:index, :show, :new, :create, :edit, :update, :destroy] do
+        collection { get :check_email }
+      end
+      resources :job_applications, only: [:index, :show, :update] do
+        member do
+          patch :move_stage
+          patch :rate
+          get   :cv
+          get   :cover_letter_file
+          get   :convert_to_employee
+        end
+        resources :application_notes, only: [:create, :destroy]
+        resources :interviews,        only: [:create, :update, :destroy]
+      end
+
       resources :employee_profiles, only: [:index, :show, :edit, :update] do
         collection do
           get  :new_former
@@ -141,6 +179,15 @@ Rails.application.routes.draw do
     end
 
     namespace :manager do
+      resources :job_applications, only: [:index, :show] do
+        member do
+          get :cv
+          get :cover_letter_file
+        end
+        resources :application_notes, only: [:create]
+        resources :interviews,        only: [:update]
+      end
+
       resources :performance_reviews, only: [:index, :edit, :update] do
         member { patch :submit }
       end

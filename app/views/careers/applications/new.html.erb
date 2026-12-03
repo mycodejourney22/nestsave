@@ -1,0 +1,7 @@
+<% content_for :title, "#{@opening ? "Apply for #{@opening.title}" : "Send your CV"} · #{@current_company.name}" %>
+<%= render layout: "careers/shell" do %>
+  <div class="max-w-5xl mx-auto px-5 py-10 grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+    <div><%= render "careers/opening_details", opening: @opening %></div>
+    <div><%= render "careers/application_form", opening: @opening, form: @form || {}, errors: @errors %></div>
+  </div>
+<% end %>

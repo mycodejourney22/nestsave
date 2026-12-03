@@ -1,8 +1,12 @@
 <%= yield %>
 
 ──────────────────────────────────────────
+<% if @applicant_email %>
+You're receiving this because you applied for a role at <%= @company.name %>.
+<% else %>
 NestSave · nestsave.app
 <% if defined?(@company) && @company.present? %>
 You're receiving this as a member of <%= @company.name %>.
 <% end %>
 © 2025 NestSave
+<% end %>

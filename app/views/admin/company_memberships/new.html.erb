@@ -18,6 +18,17 @@
           url: admin_company_memberships_path(@current_company.slug),
           method: :post do |f| %>
 
+      <% if @hired_application %>
+        <%= hidden_field_tag :job_application_id, @hired_application.id %>
+        <div class="mb-5 rounded-xl bg-primary-50 border border-primary-200 px-4 py-3">
+          <p class="text-sm text-primary-800">
+            Converting <strong><%= @hired_application.candidate.full_name %></strong>, hired for
+            <%= @hired_application.opening_title %>. After the invitation is sent, their CV is copied to the new profile's documents.
+          </p>
+        </div>
+      <% end %>
+      <% prefill = @prefill || {} %>
+
       <% if @membership.errors.any? %>
         <div class="mb-5 rounded-xl bg-red-50 border border-red-200 px-4 py-3">
           <p class="text-sm font-semibold text-red-700 mb-1">Please fix the following:</p>
@@ -33,14 +44,14 @@
         <%# Personal details %>
         <div>
           <%= label_tag "company_membership[full_name]", "Full name", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-          <%= text_field_tag "company_membership[full_name]", params.dig(:company_membership, :full_name),
+          <%= text_field_tag "company_membership[full_name]", params.dig(:company_membership, :full_name) || prefill[:full_name],
                 placeholder: "Jane Smith",
                 class: "block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition" %>
         </div>
 
         <div>
           <%= label_tag "company_membership[email]", "Work email address", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-          <%= text_field_tag "company_membership[email]", params.dig(:company_membership, :email),
+          <%= text_field_tag "company_membership[email]", params.dig(:company_membership, :email) || prefill[:email],
                 type: :email, placeholder: "jane@company.com",
                 class: "block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition" %>
           <p class="text-xs text-gray-400 mt-1">The invitation link will be sent to this address</p>
@@ -52,6 +63,7 @@
         <div>
           <%= f.label :job_title, "Job title", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
           <%= f.text_field :job_title, placeholder: "e.g. Software Engineer",
+                value: params.dig(:company_membership, :job_title) || prefill[:job_title],
                 class: "block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition" %>
         </div>
 
@@ -60,7 +72,7 @@
           <%= select_tag "company_membership[department_id]",
                 options_for_select(
                   @current_company.departments.active.order(:name).map { |d| [d.name, d.id] },
-                  params.dig(:company_membership, :department_id)
+                  params.dig(:company_membership, :department_id) || prefill[:department_id]
                 ),
                 include_blank: "— Select department —",
                 class: "block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition bg-white" %>
@@ -71,7 +83,7 @@
           <%= select_tag "company_membership[team_id]",
                 options_for_select(
                   @teams.map { |t| [t.name, t.id] },
-                  params.dig(:company_membership, :team_id)
+                  params.dig(:company_membership, :team_id) || prefill[:team_id]
                 ),
                 include_blank: "Company-wide (no team)",
                 class: "block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition bg-white" %>
@@ -82,7 +94,7 @@
           <%= f.label :employment_type, "Employment type", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
           <%= f.select :employment_type,
                 [["Full time", "full_time"], ["Part time", "part_time"], ["Contractor", "contractor"]],
-                {},
+                { selected: params.dig(:company_membership, :employment_type) || prefill[:employment_type] },
                 class: "block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition bg-white" %>
         </div>
 

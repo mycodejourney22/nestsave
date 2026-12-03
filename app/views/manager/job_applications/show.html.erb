@@ -1,0 +1,25 @@
+<%# Manager — Candidate page (read-only: no stage, rating, delete or convert controls) %>
+<% app = @application %>
+<div class="flex items-center gap-2 text-sm text-gray-400 mb-4">
+  <%= link_to "Candidates to interview", manager_job_applications_path(@current_company.slug), class: "hover:text-gray-600 transition-colors" %>
+  <span>/</span>
+  <span class="text-gray-700 font-medium"><%= @candidate.full_name %></span>
+</div>
+
+<%= render "recruitment/header", application: app, admin: false %>
+
+<div class="flex flex-wrap gap-5 items-start">
+  <div class="flex-1 min-w-0 basis-[480px] space-y-5">
+    <%= render "recruitment/documents", application: app, admin: false %>
+    <%= render "recruitment/interviews", application: app, interviews: @interviews, admin: false %>
+  </div>
+  <div class="w-full lg:w-[340px] flex-shrink-0 space-y-5">
+    <section class="<%= RecruitmentHelper::CARD_CLASS %> p-5">
+      <h2 class="text-sm font-semibold text-gray-900 mb-1">Stage</h2>
+      <%= stage_badge(app.stage) %>
+      <p class="text-xs text-gray-500 mt-2">HR moves candidates between stages.</p>
+    </section>
+    <%= render "recruitment/notes", application: app, notes: @notes, admin: false %>
+    <%= render "recruitment/history", application: app, history: @history %>
+  </div>
+</div>

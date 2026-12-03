@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_000001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -58,6 +58,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_000001) do
     t.index ["status"], name: "index_advance_repayment_schedules_on_status"
   end
 
+  create_table "application_notes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "job_application_id", null: false
+    t.uuid "author_id"
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["job_application_id"], name: "index_application_notes_on_job_application_id"
+  end
+
+  create_table "application_stage_changes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "job_application_id", null: false
+    t.string "from_stage"
+    t.string "to_stage", null: false
+    t.uuid "changed_by"
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.index ["job_application_id"], name: "index_application_stage_changes_on_job_application_id"
+  end
+
   create_table "bank_details", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "employee_profile_id", null: false
     t.string "bank_name", null: false
@@ -69,6 +88,25 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_000001) do
     t.datetime "created_at", null: false
     t.index ["employee_profile_id", "active"], name: "index_bank_details_on_employee_profile_id_and_active"
     t.index ["employee_profile_id"], name: "index_bank_details_on_employee_profile_id"
+  end
+
+  create_table "candidates", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.string "first_name", null: false
+    t.string "last_name", null: false
+    t.string "email", null: false
+    t.string "phone"
+    t.string "location"
+    t.string "linkedin_url"
+    t.datetime "consent_given_at"
+    t.date "retain_until"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "company_id, lower((email)::text)", name: "index_candidates_on_company_and_lower_email", unique: true, where: "(deleted_at IS NULL)"
+    t.index ["company_id"], name: "index_candidates_on_company_id"
+    t.index ["deleted_at"], name: "index_candidates_on_deleted_at"
+    t.index ["retain_until"], name: "index_candidates_on_retain_until"
   end
 
   create_table "companies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -84,6 +122,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_000001) do
     t.string "country"
     t.string "currency"
     t.string "currency_symbol"
+    t.boolean "careers_page_enabled", default: false, null: false
+    t.text "careers_intro"
+    t.integer "candidate_retention_months", default: 6, null: false
     t.index ["deleted_at"], name: "index_companies_on_deleted_at"
     t.index ["slug"], name: "index_companies_on_slug", unique: true
   end
@@ -230,6 +271,91 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_000001) do
     t.index ["company_id"], name: "index_hiring_needs_on_company_id"
     t.index ["review_cycle_id"], name: "index_hiring_needs_on_review_cycle_id"
     t.index ["team_id"], name: "index_hiring_needs_on_team_id"
+  end
+
+  create_table "interviews", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "job_application_id", null: false
+    t.datetime "scheduled_at", null: false
+    t.string "mode", default: "video", null: false
+    t.string "location_or_link"
+    t.uuid "interviewer_id"
+    t.text "feedback"
+    t.integer "score"
+    t.string "recommendation"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["interviewer_id"], name: "index_interviews_on_interviewer_id"
+    t.index ["job_application_id"], name: "index_interviews_on_job_application_id"
+    t.check_constraint "score IS NULL OR score >= 1 AND score <= 5", name: "interviews_score_range"
+  end
+
+  create_table "job_applications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "candidate_id", null: false
+    t.uuid "job_opening_id"
+    t.uuid "employee_profile_id"
+    t.text "cover_letter"
+    t.string "source", default: "careers_page", null: false
+    t.string "source_detail"
+    t.string "stage", default: "new", null: false
+    t.datetime "stage_changed_at", null: false
+    t.string "rejection_reason"
+    t.text "rejection_note"
+    t.integer "rating"
+    t.uuid "added_by"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["candidate_id"], name: "index_job_applications_on_candidate_id"
+    t.index ["company_id", "stage"], name: "index_job_applications_on_company_id_and_stage"
+    t.index ["company_id"], name: "index_job_applications_on_company_id"
+    t.index ["deleted_at"], name: "index_job_applications_on_deleted_at"
+    t.index ["employee_profile_id"], name: "index_job_applications_on_employee_profile_id"
+    t.index ["job_opening_id", "candidate_id"], name: "index_job_applications_on_opening_and_candidate", unique: true, where: "((job_opening_id IS NOT NULL) AND (deleted_at IS NULL))"
+    t.index ["job_opening_id"], name: "index_job_applications_on_job_opening_id"
+    t.check_constraint "rating IS NULL OR rating >= 1 AND rating <= 5", name: "job_applications_rating_range"
+  end
+
+  create_table "job_openings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "team_id"
+    t.uuid "department_id"
+    t.uuid "hiring_need_id"
+    t.uuid "hiring_manager_id"
+    t.string "title", null: false
+    t.string "employment_type"
+    t.integer "positions_count", default: 1, null: false
+    t.string "location"
+    t.string "work_arrangement", default: "on_site", null: false
+    t.decimal "salary_min", precision: 12, scale: 2
+    t.decimal "salary_max", precision: 12, scale: 2
+    t.string "salary_period", default: "year", null: false
+    t.boolean "salary_visible", default: false, null: false
+    t.string "summary", limit: 280
+    t.text "description"
+    t.text "responsibilities"
+    t.text "requirements"
+    t.text "nice_to_have"
+    t.text "benefits"
+    t.date "closes_on"
+    t.string "cover_letter_mode", default: "optional", null: false
+    t.string "slug", null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "opened_at"
+    t.datetime "closed_at"
+    t.uuid "created_by"
+    t.uuid "updated_by"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "slug"], name: "index_job_openings_on_company_and_slug", unique: true, where: "(deleted_at IS NULL)"
+    t.index ["company_id", "status"], name: "index_job_openings_on_company_id_and_status"
+    t.index ["company_id"], name: "index_job_openings_on_company_id"
+    t.index ["deleted_at"], name: "index_job_openings_on_deleted_at"
+    t.index ["department_id"], name: "index_job_openings_on_department_id"
+    t.index ["hiring_need_id"], name: "index_job_openings_on_hiring_need_id"
+    t.index ["team_id"], name: "index_job_openings_on_team_id"
+    t.check_constraint "positions_count >= 1", name: "job_openings_positions_count_positive"
   end
 
   create_table "leave_balances", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -560,8 +686,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_000001) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "advance_repayment_schedules", "salary_advances"
+  add_foreign_key "application_notes", "job_applications"
+  add_foreign_key "application_notes", "users", column: "author_id"
+  add_foreign_key "application_stage_changes", "job_applications"
+  add_foreign_key "application_stage_changes", "users", column: "changed_by"
   add_foreign_key "bank_details", "employee_profiles"
   add_foreign_key "bank_details", "users", column: "recorded_by"
+  add_foreign_key "candidates", "companies"
   add_foreign_key "company_memberships", "companies"
   add_foreign_key "company_memberships", "teams"
   add_foreign_key "company_memberships", "users"
@@ -579,6 +710,20 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_000001) do
   add_foreign_key "hiring_needs", "review_cycles"
   add_foreign_key "hiring_needs", "teams"
   add_foreign_key "hiring_needs", "users", column: "created_by"
+  add_foreign_key "interviews", "job_applications"
+  add_foreign_key "interviews", "users", column: "interviewer_id"
+  add_foreign_key "job_applications", "candidates"
+  add_foreign_key "job_applications", "companies"
+  add_foreign_key "job_applications", "employee_profiles"
+  add_foreign_key "job_applications", "job_openings"
+  add_foreign_key "job_applications", "users", column: "added_by"
+  add_foreign_key "job_openings", "companies"
+  add_foreign_key "job_openings", "departments"
+  add_foreign_key "job_openings", "hiring_needs"
+  add_foreign_key "job_openings", "teams"
+  add_foreign_key "job_openings", "users", column: "created_by"
+  add_foreign_key "job_openings", "users", column: "hiring_manager_id"
+  add_foreign_key "job_openings", "users", column: "updated_by"
   add_foreign_key "leave_balances", "employee_profiles"
   add_foreign_key "leave_balances", "leave_types"
   add_foreign_key "leave_balances", "users", column: "overridden_by"

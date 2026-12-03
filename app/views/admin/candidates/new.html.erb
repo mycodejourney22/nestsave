@@ -1,0 +1,118 @@
+<%# Admin — Add a CV (screen 4) %>
+<% slug = @current_company.slug %>
+<% input = RecruitmentHelper::INPUT_CLASS %>
+<% label = RecruitmentHelper::LABEL_CLASS %>
+<% cancel_path = if @form["job_opening_id"].present? then admin_job_opening_path(slug, @form["job_opening_id"]) else admin_job_openings_path(slug) end %>
+
+<div class="max-w-2xl mx-auto">
+  <div class="flex items-center gap-2 text-sm text-gray-400 mb-4">
+    <%= link_to "Candidates", admin_job_applications_path(slug), class: "hover:text-gray-600 transition-colors" %>
+    <span>/</span>
+    <span class="text-gray-700 font-medium">Add a CV</span>
+  </div>
+  <h1 class="text-2xl font-bold text-gray-900">Add a CV</h1>
+  <p class="text-sm text-gray-500 mt-1 mb-6">For CVs that came by email, referral, agency or in person. No email is sent to the candidate.</p>
+
+  <div class="<%= RecruitmentHelper::CARD_CLASS %> p-6">
+    <%= form_with url: admin_candidates_path(slug), scope: :candidate, method: :post, multipart: true,
+          data: { controller: "duplicate-check", duplicate_check_url_value: check_email_admin_candidates_path(slug) } do |f| %>
+
+      <% if @errors.present? %>
+        <div class="mb-5 rounded-xl bg-red-50 border border-red-200 px-4 py-3" role="alert">
+          <p class="text-sm font-semibold text-red-700 mb-1">Please fix the following:</p>
+          <ul class="list-disc list-inside space-y-0.5">
+            <% @errors.each do |msg| %><li class="text-sm text-red-600"><%= msg %></li><% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <h2 class="text-base font-semibold text-gray-900 mb-4">Candidate</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= f.label :first_name, "First name", class: label %>
+          <%= f.text_field :first_name, value: @form["first_name"], required: true, class: input %>
+        </div>
+        <div>
+          <%= f.label :last_name, "Last name", class: label %>
+          <%= f.text_field :last_name, value: @form["last_name"], required: true, class: input %>
+        </div>
+        <div>
+          <%= f.label :email, "Email", class: label %>
+          <%= f.email_field :email, value: @form["email"], required: true, class: input,
+                data: { duplicate_check_target: "email", action: "blur->duplicate-check#check" } %>
+        </div>
+        <div>
+          <%= f.label :phone, "Phone", class: label %>
+          <%= f.telephone_field :phone, value: @form["phone"], class: input %>
+        </div>
+      </div>
+
+      <div data-duplicate-check-target="notice" class="<%= 'hidden' unless @existing %> mt-4 rounded-xl bg-blue-50 border border-blue-200 px-4 py-3 text-sm text-blue-800" role="status">
+        <strong class="font-semibold">We already have this person.</strong>
+        <span data-duplicate-check-target="message">
+          <% if @existing %>
+            <% last = @existing.job_applications.includes(:job_opening).order(created_at: :desc).first %>
+            <%= duplicate_message(@existing, last) %>
+          <% end %>
+        </span>
+      </div>
+
+      <hr class="border-gray-100 my-6">
+
+      <h2 class="text-base font-semibold text-gray-900 mb-4">Application</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= f.label :job_opening_id, "Job opening", class: label %>
+          <%= f.select :job_opening_id, @openings.map { |o| [o.title, o.id] }, { include_blank: "General application (no specific role)", selected: @form["job_opening_id"] }, class: input %>
+        </div>
+        <div>
+          <%= f.label :stage, "Starting stage", class: label %>
+          <%= f.select :stage, JobApplication::STARTING_STAGES.map { |s| [JobApplication.stage_label(s), s] }, { selected: @form["stage"] || "new" }, class: input %>
+        </div>
+        <div>
+          <%= f.label :source, "Where did it come from?", class: label %>
+          <%= f.select :source, JobApplication::HR_SOURCES.map { |s| [JobApplication::SOURCES[s], s] }, { selected: @form["source"] }, class: input %>
+        </div>
+        <div>
+          <%= f.label :source_detail, "Referred by / agency name", class: label %>
+          <%= f.text_field :source_detail, value: @form["source_detail"], maxlength: 120, class: input %>
+        </div>
+      </div>
+
+      <div class="mt-4" data-controller="file-name">
+        <span class="<%= label %>">CV</span>
+        <label data-file-name-target="empty" class="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 hover:bg-gray-100 px-4 py-5 cursor-pointer text-sm font-semibold text-primary-700 focus-within:ring-2 focus-within:ring-primary-300">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+          Upload a CV
+          <%= f.file_field :cv, accept: ".pdf,.doc,.docx", class: "sr-only", data: { file_name_target: "input", action: "change->file-name#show" } %>
+        </label>
+        <div data-file-name-target="chosen" class="hidden flex items-center gap-3 rounded-xl border border-gray-300 px-4 py-3">
+          <span class="text-[10px] font-bold text-red-700 bg-red-50 rounded-md px-2 py-2">CV</span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-semibold text-gray-900 truncate" data-file-name-target="name"></p>
+            <p class="text-xs text-gray-500" data-file-name-target="size"></p>
+          </div>
+          <button type="button" data-action="file-name#replace" class="text-sm font-medium border border-gray-300 rounded-lg px-3 py-1.5 hover:bg-gray-50">Replace</button>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">PDF, DOC or DOCX · max 10 MB<% if @errors.present? %> · please choose the file again<% end %></p>
+      </div>
+
+      <div class="mt-4">
+        <%= f.label :note, "Note", class: "block text-sm font-medium text-gray-700" %>
+        <p class="text-xs text-gray-400 mb-1.5">Optional, visible to HR and the hiring manager</p>
+        <%= f.text_area :note, value: @form["note"], rows: 3, class: input %>
+      </div>
+
+      <label class="flex items-start gap-2.5 text-sm text-gray-700 mt-5">
+        <%= f.check_box :consent, { checked: @form["consent"] == "1", required: true,
+              class: "mt-0.5 rounded border-gray-300 text-primary-500 focus:ring-primary-500" }, "1", "0" %>
+        The candidate has agreed to us keeping their CV (we'll delete it after <%= pluralize(@current_company.candidate_retention_months, "month") %> if they're unsuccessful).
+      </label>
+
+      <div class="flex items-center gap-3 mt-6">
+        <%= f.submit "Add candidate", class: RecruitmentHelper::PRIMARY_BTN %>
+        <%= link_to "Cancel", cancel_path, class: "text-sm font-medium text-gray-500 hover:text-gray-700 px-2 py-2" %>
+      </div>
+    <% end %>
+  </div>
+</div>
