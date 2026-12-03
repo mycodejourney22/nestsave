@@ -15,7 +15,8 @@ class ApplicationPolicy
   private
 
   def current_membership
-    @current_membership ||= user.active_membership_for(record.try(:company) || record)
+    # Goes through CompanyMembership.effective_for so "View as" previews apply.
+    @current_membership ||= CompanyMembership.effective_for(user, record.try(:company) || record)
   end
 
   def employee_or_above?

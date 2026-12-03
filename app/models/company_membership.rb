@@ -38,6 +38,18 @@ class CompanyMembership < ApplicationRecord
 
   delegate :current_salary, :job_title, :department, to: :employee_profile, allow_nil: true
 
+  # The membership permission checks should use for this user and company:
+  # the request's effective membership (which may be a super admin's "View as"
+  # preview) when it matches, otherwise the database lookup (jobs, tests, etc.).
+  def self.effective_for(user, company)
+    current = Current.membership
+    if current && user && company.respond_to?(:id) &&
+       current.user_id == user.id && current.company_id == company.id
+      return current
+    end
+    user&.active_membership_for(company)
+  end
+
   def hr_or_above?
     hr_admin? || super_admin?
   end

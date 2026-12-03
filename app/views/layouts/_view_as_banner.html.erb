@@ -1,0 +1,9 @@
+<%# Shown on every page while a super admin is previewing another role. %>
+<div class="mb-6 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800 flex flex-wrap items-center justify-between gap-3" role="status">
+  <p>
+    <span class="font-semibold">Viewing as <%= view_as_banner_label(@current_membership) %>.</span>
+    You're seeing what this role sees. Anything you submit is saved under your own account.
+  </p>
+  <%= button_to "Back to super admin", view_as_path(@current_company.slug), method: :delete,
+        class: "font-semibold underline underline-offset-2 hover:text-amber-900 whitespace-nowrap" %>
+</div>

@@ -6,6 +6,9 @@ Rails.application.routes.draw do
   }
 
   scope "/:company_slug" do
+    # Super admin "View as" role preview (session only)
+    resource :view_as, only: [:create, :destroy], controller: "view_as"
+
     namespace :employee do
       get  "dashboard", to: "dashboard#show", as: :dashboard
 

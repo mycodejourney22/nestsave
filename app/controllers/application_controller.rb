@@ -17,9 +17,13 @@ class ApplicationController < ActionController::Base
     @current_company = Company.kept.active.find_by!(slug: params[:company_slug])
   end
 
+  # @real_membership is always the user's actual membership. @current_membership
+  # is what the rest of the app acts on: a read-only preview while a super admin
+  # uses "View as", otherwise the same as @real_membership. Policies and services
+  # read it back through Current.membership.
   def set_current_membership
-    @current_membership = current_user.active_membership_for(@current_company)
-    unless @current_membership
+    @real_membership = current_user.active_membership_for(@current_company)
+    unless @real_membership
       suspended = current_user.company_memberships.kept
                                .find_by(company: @current_company, status: "suspended")
       if suspended
@@ -28,7 +32,19 @@ class ApplicationController < ActionController::Base
       else
         redirect_to root_path, alert: "You are not a member of this company."
       end
+      return
     end
+
+    @current_membership = ViewAs::EffectiveMembership.call(
+      real_membership: @real_membership,
+      company:         @current_company,
+      session:         session
+    )
+    @view_as_role = @current_membership.equal?(@real_membership) ? nil : @current_membership.role
+
+    Current.real_membership = @real_membership
+    Current.membership      = @current_membership
+    Current.view_as_role    = @view_as_role
   end
 
   def require_employee!
