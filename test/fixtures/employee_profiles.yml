@@ -1,0 +1,46 @@
+# Every membership has a profile. emp_other_team's team (Design) has no manager.
+hr_a:
+  company_membership: hr_a
+  employee_number: EMP-T001
+  employment_start_date: 2023-03-01
+  job_title: Photographer
+admin_a:
+  company_membership: admin_a
+  employee_number: EMP-T002
+  employment_start_date: 2023-03-01
+  job_title: Photographer
+manager_a:
+  company_membership: manager_a
+  employee_number: EMP-T003
+  employment_start_date: 2023-03-01
+  job_title: Photographer
+  team: production
+emp_a1:
+  company_membership: emp_a1
+  employee_number: EMP-T004
+  employment_start_date: 2023-03-01
+  job_title: Photographer
+  team: production
+emp_a2:
+  company_membership: emp_a2
+  employee_number: EMP-T005
+  employment_start_date: 2023-03-01
+  job_title: Photographer
+  team: production
+emp_other_team:
+  company_membership: emp_other_team
+  employee_number: EMP-T006
+  employment_start_date: 2023-03-01
+  job_title: Photographer
+  team: design
+hr_b:
+  company_membership: hr_b
+  employee_number: EMP-T007
+  employment_start_date: 2023-03-01
+  job_title: Photographer
+emp_b:
+  company_membership: emp_b
+  employee_number: EMP-T008
+  employment_start_date: 2023-03-01
+  job_title: Photographer
+  team: b_team

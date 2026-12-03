@@ -1,4 +1,34 @@
-# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
-#
-# (Intentionally empty — the previous placeholder `one: {}` / `two: {}` entries
-# had no email and violated the unique email index as soon as fixtures loaded.)
+# Performance review fixtures. Password for all: "password123".
+<% pw = Devise::Encryptor.digest(User, "password123") %>
+hr_a:
+  full_name: Hana HR
+  email: hr@studio-a.test
+  encrypted_password: <%= pw %>
+admin_a:
+  full_name: Sam Super
+  email: super@studio-a.test
+  encrypted_password: <%= pw %>
+manager_a:
+  full_name: Tunde Manager
+  email: manager@studio-a.test
+  encrypted_password: <%= pw %>
+emp_a1:
+  full_name: James Miller
+  email: james@studio-a.test
+  encrypted_password: <%= pw %>
+emp_a2:
+  full_name: Lucy Park
+  email: lucy@studio-a.test
+  encrypted_password: <%= pw %>
+emp_other_team:
+  full_name: Michael Obi
+  email: michael@studio-a.test
+  encrypted_password: <%= pw %>
+hr_b:
+  full_name: Bella HR
+  email: hr@studio-b.test
+  encrypted_password: <%= pw %>
+emp_b:
+  full_name: Ben Employee
+  email: ben@studio-b.test
+  encrypted_password: <%= pw %>

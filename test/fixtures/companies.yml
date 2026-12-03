@@ -1,0 +1,8 @@
+studio_a:
+  name: Studio A
+  slug: studio-a
+  payroll_email: payroll@studio-a.test
+studio_b:
+  name: Studio B
+  slug: studio-b
+  payroll_email: payroll@studio-b.test

@@ -99,6 +99,26 @@ Rails.application.routes.draw do
         resources :rota_entries, only: [:create, :update, :destroy]
       end
 
+      # Performance reviews: confidential, HR only. Never add these to the employee namespace.
+      resources :review_cycles, only: [:index, :show, :new, :create] do
+        member do
+          patch :open
+          patch :close
+          get   :export
+        end
+        resources :hiring_needs, only: [:create, :destroy]
+      end
+
+      resources :performance_reviews, only: [:show, :edit, :update] do
+        member do
+          patch :submit
+          patch :sign_off
+          patch :reopen
+          patch :update_follow_up
+          patch :remind
+        end
+      end
+
       resources :employee_profiles, only: [:index, :show, :edit, :update] do
         collection do
           get  :new_former
@@ -118,6 +138,10 @@ Rails.application.routes.draw do
     end
 
     namespace :manager do
+      resources :performance_reviews, only: [:index, :edit, :update] do
+        member { patch :submit }
+      end
+
       resources :leave_requests, only: [:index] do
         member do
           patch :approve

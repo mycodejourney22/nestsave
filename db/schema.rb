@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_04_26_000001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_03_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -217,6 +217,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_04_26_000001) do
     t.index ["employee_profile_id"], name: "index_employment_histories_on_employee_profile_id"
   end
 
+  create_table "hiring_needs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "review_cycle_id", null: false
+    t.uuid "company_id", null: false
+    t.uuid "team_id"
+    t.string "role_title", null: false
+    t.string "reason", null: false
+    t.text "notes"
+    t.uuid "created_by"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_hiring_needs_on_company_id"
+    t.index ["review_cycle_id"], name: "index_hiring_needs_on_review_cycle_id"
+    t.index ["team_id"], name: "index_hiring_needs_on_team_id"
+  end
+
   create_table "leave_balances", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "employee_profile_id", null: false
     t.uuid "leave_type_id", null: false
@@ -339,6 +354,60 @@ ActiveRecord::Schema[7.1].define(version: 2026_04_26_000001) do
     t.datetime "updated_at", null: false
     t.index ["company_id", "month", "year"], name: "idx_payroll_runs_unique", unique: true
     t.index ["company_id"], name: "index_payroll_runs_on_company_id"
+  end
+
+  create_table "performance_review_scores", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "performance_review_id", null: false
+    t.string "criterion", null: false
+    t.integer "score", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["performance_review_id", "criterion"], name: "index_performance_review_scores_on_review_and_criterion", unique: true
+    t.check_constraint "score >= 1 AND score <= 5", name: "performance_review_scores_score_range"
+  end
+
+  create_table "performance_reviews", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "review_cycle_id", null: false
+    t.uuid "company_id", null: false
+    t.uuid "employee_profile_id", null: false
+    t.uuid "reviewer_id"
+    t.uuid "signed_off_by"
+    t.datetime "signed_off_at"
+    t.datetime "submitted_at"
+    t.string "status", default: "not_started", null: false
+    t.decimal "overall_score", precision: 3, scale: 2
+    t.text "strengths"
+    t.text "weaknesses"
+    t.string "recommendation"
+    t.text "training_needed"
+    t.text "justification"
+    t.text "follow_up"
+    t.text "reopen_note"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "status"], name: "index_performance_reviews_on_company_id_and_status"
+    t.index ["company_id"], name: "index_performance_reviews_on_company_id"
+    t.index ["deleted_at"], name: "index_performance_reviews_on_deleted_at"
+    t.index ["employee_profile_id"], name: "index_performance_reviews_on_employee_profile_id"
+    t.index ["review_cycle_id", "employee_profile_id"], name: "index_performance_reviews_on_cycle_and_profile", unique: true
+    t.index ["review_cycle_id"], name: "index_performance_reviews_on_review_cycle_id"
+  end
+
+  create_table "review_cycles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.string "name", null: false
+    t.date "period_start", null: false
+    t.date "period_end", null: false
+    t.date "manager_due_on", null: false
+    t.string "status", default: "draft", null: false
+    t.uuid "created_by"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "name"], name: "index_review_cycles_on_company_and_name", unique: true, where: "(deleted_at IS NULL)"
+    t.index ["company_id"], name: "index_review_cycles_on_company_id"
+    t.index ["deleted_at"], name: "index_review_cycles_on_deleted_at"
   end
 
   create_table "rota_entries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -506,6 +575,10 @@ ActiveRecord::Schema[7.1].define(version: 2026_04_26_000001) do
   add_foreign_key "employee_profiles", "teams"
   add_foreign_key "employee_references", "employee_profiles"
   add_foreign_key "employment_histories", "employee_profiles"
+  add_foreign_key "hiring_needs", "companies"
+  add_foreign_key "hiring_needs", "review_cycles"
+  add_foreign_key "hiring_needs", "teams"
+  add_foreign_key "hiring_needs", "users", column: "created_by"
   add_foreign_key "leave_balances", "employee_profiles"
   add_foreign_key "leave_balances", "leave_types"
   add_foreign_key "leave_balances", "users", column: "overridden_by"
@@ -523,6 +596,14 @@ ActiveRecord::Schema[7.1].define(version: 2026_04_26_000001) do
   add_foreign_key "payroll_runs", "companies"
   add_foreign_key "payroll_runs", "users", column: "created_by"
   add_foreign_key "payroll_runs", "users", column: "finalised_by"
+  add_foreign_key "performance_review_scores", "performance_reviews"
+  add_foreign_key "performance_reviews", "companies"
+  add_foreign_key "performance_reviews", "employee_profiles"
+  add_foreign_key "performance_reviews", "review_cycles"
+  add_foreign_key "performance_reviews", "users", column: "reviewer_id"
+  add_foreign_key "performance_reviews", "users", column: "signed_off_by"
+  add_foreign_key "review_cycles", "companies"
+  add_foreign_key "review_cycles", "users", column: "created_by"
   add_foreign_key "rota_entries", "employee_profiles"
   add_foreign_key "rota_entries", "rotas"
   add_foreign_key "rotas", "teams"

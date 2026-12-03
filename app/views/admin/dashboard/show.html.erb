@@ -84,12 +84,14 @@
             when :leave   then "bg-blue-50 text-blue-700 ring-blue-600/20"
             when :advance then "bg-purple-50 text-purple-700 ring-purple-600/20"
             when :savings then "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
+            when :review  then "bg-primary-50 text-primary-700 ring-primary-600/20"
             else               "bg-amber-50 text-amber-700 ring-amber-600/20"
           end
           badge_label = case action[:type]
             when :leave   then "Leave"
             when :advance then "Advance"
             when :savings then "Savings"
+            when :review  then "Review"
             else               "HR"
           end
         %>

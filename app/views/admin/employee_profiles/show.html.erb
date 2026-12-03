@@ -113,16 +113,20 @@
       ["overview",         "Overview"],
       ["work_history",     "Work history"],
       ["salary_history",   "Salary history"],
+      (["performance",     "Performance"] if @current_membership&.hr_or_above?),
       ["leave",            "Leave"],
       ["documents",        "Documents"],
       ["bank_details",     "Bank details"],
       ["references",       "References"],
       ["savings_advances", "Savings & advances"],
-    ] %>
+    ].compact %>
     <% tabs.each do |key, label| %>
       <%= link_to admin_employee_profile_path(@current_company.slug, @profile, tab: key),
             class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors #{active_tab == key ? "border-primary-500 text-primary-600" : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"}" do %>
         <%= label %>
+        <% if key == "performance" %>
+          <span class="ml-1.5 inline-flex items-center rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">HR only</span>
+        <% end %>
       <% end %>
     <% end %>
   </nav>
@@ -728,6 +732,9 @@
     document.getElementById("balance-cancel")?.addEventListener("click", () => balanceModal.classList.add("hidden"));
     balanceModal?.addEventListener("click", e => { if (e.target === balanceModal) balanceModal.classList.add("hidden"); });
   </script>
+
+<% elsif active_tab == "performance" && @current_membership&.hr_or_above? %>
+  <%= render "admin/employee_profiles/performance_tab" %>
 
 <% elsif active_tab == "savings_advances" %>
   <%# Savings plans %>

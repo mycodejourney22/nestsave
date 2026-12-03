@@ -1,0 +1,7 @@
+<%= render "performance_reviews/form",
+      review:     @review,
+      editable:   @editable,
+      update_url: manager_performance_review_path(@current_company.slug, @review),
+      submit_url: submit_manager_performance_review_path(@current_company.slug, @review),
+      crumbs: [["Reviews to complete", manager_performance_reviews_path(@current_company.slug)],
+               [@review.review_cycle.name, nil], [@review.full_name || "Review", nil]] %>

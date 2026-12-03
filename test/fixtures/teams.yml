@@ -1,0 +1,9 @@
+production:
+  company: studio_a
+  name: Production
+design:
+  company: studio_a
+  name: Design
+b_team:
+  company: studio_b
+  name: B Team

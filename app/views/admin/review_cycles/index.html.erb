@@ -1,0 +1,14 @@
+<%# Admin — Performance reviews (no cycles yet). Confidential: HR only. %>
+<div class="flex items-center justify-between mb-7">
+  <div>
+    <h1 class="text-2xl font-semibold text-gray-900">Performance reviews</h1>
+    <p class="text-gray-500 text-sm mt-1">Year-end assessments by team managers, kept on each employee's record.</p>
+  </div>
+  <%= link_to "+ New review cycle", new_admin_review_cycle_path(@current_company.slug),
+        class: "bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl" %>
+</div>
+
+<div class="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col items-center justify-center py-16 text-center px-8">
+  <p class="text-sm font-semibold text-gray-900 mb-1">No review cycles yet</p>
+  <p class="text-xs text-gray-400">Create a cycle, then open it to ask managers for their reviews.</p>
+</div>

@@ -1,0 +1,22 @@
+# Last year's signed-off review for James (company A).
+a1_2025:
+  review_cycle: a_2025
+  company: studio_a
+  employee_profile: emp_a1
+  reviewer: manager_a
+  status: signed_off
+  overall_score: 3.4
+  strengths: Reliable on set.
+  weaknesses: Work on turnaround times.
+  recommendation: retain
+  justification: Solid year.
+  submitted_at: 2025-12-10 10:00:00
+  signed_off_at: 2025-12-18 10:00:00
+  signer: hr_a
+# Company B review: company A users must never reach it.
+b_2026:
+  review_cycle: b_2026
+  company: studio_b
+  employee_profile: emp_b
+  status: draft
+  strengths: Company B secret
