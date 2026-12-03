@@ -113,26 +113,17 @@ module Admin
           .includes(:review_cycle, employee_profile: { company_membership: :user })
           .order(submitted_at: :asc)
           .each do |r|
-            name = r.employee_profile.company_membership.display_name
-            path = admin_performance_review_path(@current_company.slug, r)
             actions << {
               type:          :review,
               priority:      :medium,
               record:        r,
-              name:          name,
+              name:          r.employee_profile.company_membership.display_name,
               description:   "Performance review awaiting sign-off",
               sub:           r.review_cycle.name,
               time:          r.submitted_at || r.updated_at,
               approvable:    false,
               action_label:  "Review",
-              action_path:   path,
-              # keys used by the admin/dashboard/_pending_actions partial
-              badge:         "Review",
-              badge_color:   "bg-primary-50 text-primary-700",
-              employee_name: name,
-              title:         "Performance review awaiting sign-off",
-              date:          r.submitted_at,
-              path:          path
+              action_path:   admin_performance_review_path(@current_company.slug, r)
             }
           end
       end
