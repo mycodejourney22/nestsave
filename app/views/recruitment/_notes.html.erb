@@ -1,0 +1,27 @@
+<%# Notes card. Locals: application, notes, admin (bool). %>
+<% slug = @current_company.slug %>
+<section id="notes" class="<%= RecruitmentHelper::CARD_CLASS %> p-5">
+  <h2 class="text-sm font-semibold text-gray-900 mb-3">Notes</h2>
+  <%= form_with url: admin ? admin_job_application_application_notes_path(slug, application) : manager_job_application_application_notes_path(slug, application),
+        scope: :application_note, method: :post, class: "space-y-2" do |f| %>
+    <%= f.text_area :body, rows: 2, required: true, maxlength: 5_000, placeholder: "Add a note for HR and the hiring manager",
+          "aria-label": "Note", class: RecruitmentHelper::INPUT_CLASS %>
+    <div class="text-right"><%= f.submit "Add", class: "#{RecruitmentHelper::PRIMARY_BTN} !py-1.5 !px-3" %></div>
+  <% end %>
+  <div class="divide-y divide-gray-100 mt-2">
+    <% notes.each do |note| %>
+      <div class="py-3">
+        <div class="text-xs text-gray-500 flex items-center flex-wrap gap-x-1">
+          <strong class="font-semibold text-gray-800"><%= note.author&.full_name || "System" %></strong>
+          · <%= note.created_at.strftime("%-d %b") %>
+          <% if admin %>
+            <%= button_to "Delete", admin_job_application_application_note_path(slug, application, note), method: :delete,
+                  form_class: "inline", class: "ml-1 text-gray-400 hover:text-red-600",
+                  form: { data: { turbo_confirm: "Delete this note?" } } %>
+          <% end %>
+        </div>
+        <div class="text-sm text-gray-700 mt-0.5"><%= simple_format(h(note.body), { class: "mb-1" }, sanitize: false) %></div>
+      </div>
+    <% end %>
+  </div>
+</section>

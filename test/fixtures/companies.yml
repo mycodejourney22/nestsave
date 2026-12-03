@@ -2,6 +2,8 @@ studio_a:
   name: Studio A
   slug: studio-a
   payroll_email: payroll@studio-a.test
+  careers_page_enabled: true
+  careers_intro: We are a small photography studio.
 studio_b:
   name: Studio B
   slug: studio-b

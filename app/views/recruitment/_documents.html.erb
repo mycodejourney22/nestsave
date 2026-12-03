@@ -1,0 +1,41 @@
+<%# CV and cover letter cards. Locals: application, admin (bool). %>
+<% slug = @current_company.slug %>
+<% inline_path = admin ? cv_admin_job_application_path(slug, application, disposition: "inline")
+                       : cv_manager_job_application_path(slug, application, disposition: "inline") %>
+<% download_path = admin ? cv_admin_job_application_path(slug, application, disposition: "attachment")
+                         : cv_manager_job_application_path(slug, application, disposition: "attachment") %>
+<section class="<%= RecruitmentHelper::CARD_CLASS %> overflow-hidden">
+  <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-gray-100">
+    <h2 class="text-sm font-semibold text-gray-900">CV</h2>
+    <% if application.cv.attached? %>
+      <span class="text-xs text-gray-500 truncate"><%= application.cv.filename %> · <%= application.cv_size_display %></span>
+    <% end %>
+  </div>
+  <% if !application.cv.attached? %>
+    <p class="px-5 py-10 text-center text-sm text-gray-500">No CV attached.</p>
+  <% elsif application.cv_pdf? %>
+    <div class="bg-gray-100">
+      <iframe src="<%= inline_path %>" title="CV for <%= application.candidate.full_name %>" class="w-full h-[560px] bg-white" loading="lazy"></iframe>
+    </div>
+  <% else %>
+    <div class="px-5 py-10 text-center bg-gray-50">
+      <p class="text-sm text-gray-600">Preview not available, download to view.</p>
+      <%= link_to "Download CV", download_path, class: "inline-block mt-2 text-sm font-semibold text-primary-600 hover:text-primary-700", data: { turbo: false } %>
+    </div>
+  <% end %>
+  <p class="px-5 py-2.5 text-xs text-gray-500 border-t border-gray-100">Only HR and the hiring team's manager can open this CV.</p>
+</section>
+
+<% if application.cover_letter.present? || application.cover_letter_file.attached? %>
+  <section class="<%= RecruitmentHelper::CARD_CLASS %> p-5">
+    <h2 class="text-sm font-semibold text-gray-900 mb-2">Cover letter</h2>
+    <% if application.cover_letter.present? %>
+      <div class="text-sm text-gray-700"><%= simple_format(h(application.cover_letter), { class: "mb-2" }, sanitize: false) %></div>
+    <% end %>
+    <% if application.cover_letter_file.attached? %>
+      <%= link_to "Download #{application.cover_letter_file.filename}",
+            admin ? cover_letter_file_admin_job_application_path(slug, application) : cover_letter_file_manager_job_application_path(slug, application),
+            class: "text-sm font-semibold text-primary-600 hover:text-primary-700", data: { turbo: false } %>
+    <% end %>
+  </section>
+<% end %>

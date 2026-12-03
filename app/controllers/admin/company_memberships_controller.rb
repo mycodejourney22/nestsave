@@ -14,6 +14,7 @@ module Admin
     def new
       @membership = CompanyMembership.new
       @teams = @current_company.teams.active.order(:name)
+      load_hired_application
     end
 
     def create
@@ -55,15 +56,29 @@ module Admin
       if @membership.persisted? && @membership.employee_profile.present?
         PayrollAdminMailer.invite_employee_to_platform(@membership).deliver_later
         PayrollAdminMailer.invite_employee(@membership).deliver_later
+
+        # "Convert to employee" from a hired job application: link it and copy the CV.
+        if load_hired_application
+          result = Recruitment::ConvertToEmployeeService.call(
+            application: @hired_application, profile: @membership.employee_profile, user: current_user
+          )
+          notice = result.success? ? "Invitation sent to #{email}. Their CV has been copied to the profile." : nil
+          return redirect_to admin_job_application_path(@current_company.slug, @hired_application),
+                             notice: notice || "Invitation sent to #{email}.",
+                             alert: (result.error unless result.success?)
+        end
+
         redirect_to admin_company_memberships_path(@current_company.slug),
                     notice: "Invitation sent to #{email}."
       else
+        load_hired_application
         render :new, status: :unprocessable_entity
       end
     rescue ActiveRecord::RecordInvalid => e
       @membership ||= CompanyMembership.new
       @membership.errors.add(:base, e.message)
       @teams = @current_company.teams.active.order(:name)
+      load_hired_application
       render :new, status: :unprocessable_entity
     end
 
@@ -105,6 +120,22 @@ module Admin
     end
 
     private
+
+    # ?job_application_id= from "Convert to employee": a hired, not yet converted
+    # application in this company. Sets @hired_application and @prefill.
+    def load_hired_application
+      id = params[:job_application_id].presence
+      return @hired_application = nil unless id
+
+      application = JobApplicationPolicy.visible_to(@current_membership).find_by(id: id)
+      return @hired_application = nil unless application && policy(application).convert_to_employee?
+
+      result = Recruitment::ConvertToEmployeeService.prefill(application: application)
+      return @hired_application = nil unless result.success?
+
+      @prefill = result.value
+      @hired_application = application
+    end
 
     def set_membership
       @membership = @current_company.company_memberships.kept.find(params[:id])

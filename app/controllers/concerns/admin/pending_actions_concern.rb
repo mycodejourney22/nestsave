@@ -128,6 +128,26 @@ module Admin
           end
       end
 
+      # New job applications to review — HR only (CVs are personal data)
+      if @current_membership&.hr_or_above?
+        new_apps = JobApplication.kept.where(company_id: @current_company.id, stage: "new")
+        count = new_apps.count
+        if count.positive?
+          actions << {
+            type:          :recruitment,
+            priority:      :low,
+            record:        nil,
+            name:          "#{count} new #{'application'.pluralize(count)} to review",
+            description:   "Applications nobody has looked at yet",
+            sub:           "Recruitment",
+            time:          new_apps.minimum(:created_at),
+            approvable:    false,
+            action_label:  "Review",
+            action_path:   admin_job_openings_path(@current_company.slug)
+          }
+        end
+      end
+
       # Expiring invites — medium priority
       @current_company.company_memberships
         .kept

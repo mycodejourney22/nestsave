@@ -1,9 +1,14 @@
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
-  <title>NestSave — Employee savings &amp; salary advances</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="NestSave helps companies offer tax-efficient savings deductions and salary advances as a staff benefit.">
+  <% if content_for?(:title) %>
+    <title><%= yield(:title) %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+  <% else %>
+    <title>NestSave — Employee savings &amp; salary advances</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="NestSave helps companies offer tax-efficient savings deductions and salary advances as a staff benefit.">
+  <% end %>
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
 

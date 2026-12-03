@@ -1,0 +1,102 @@
+<%# Admin — Hiring board (screen 1). Also used for general applications (@opening nil). %>
+<% slug = @current_company.slug %>
+<% title = @opening&.title || "General applications" %>
+
+<div class="flex items-center gap-2 text-sm text-gray-400 mb-4">
+  <%= link_to "Job openings", admin_job_openings_path(slug), class: "hover:text-gray-600 transition-colors" %>
+  <span>/</span>
+  <span class="text-gray-700 font-medium"><%= title %></span>
+</div>
+
+<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+  <div>
+    <div class="flex items-center gap-3 flex-wrap">
+      <h1 class="text-2xl font-bold text-gray-900"><%= title %></h1>
+      <% if @opening %>
+        <%= opening_status_badge(@opening) %>
+        <% if @opening.open? && @opening.closing_date_passed? %><%= closing_passed_badge %><% end %>
+      <% end %>
+    </div>
+    <p class="text-sm text-gray-500 mt-1">
+      <% if @opening %>
+        <%= [@opening.team&.name, @opening.employment_type_label, @opening.closing_display].compact.join(" · ") %>
+      <% else %>
+        CVs sent without a specific role. Kept on file for future roles.
+      <% end %>
+    </p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <% if @opening&.open? %>
+      <button type="button" class="<%= RecruitmentHelper::OUTLINE_BTN %>"
+              data-controller="clipboard" data-clipboard-text-value="<%= career_url(slug, @opening.slug) %>"
+              data-action="clipboard#copy">Copy careers link</button>
+    <% end %>
+    <% if @opening %>
+      <%= link_to "Edit opening", edit_admin_job_opening_path(slug, @opening), class: RecruitmentHelper::OUTLINE_BTN %>
+    <% end %>
+    <%= link_to "+ Add a CV", new_admin_candidate_path(slug, job_opening_id: @opening&.id), class: RecruitmentHelper::PRIMARY_BTN %>
+  </div>
+</div>
+
+<%# Opening tabs %>
+<nav class="flex gap-1 overflow-x-auto border-b border-gray-200 mb-5">
+  <% @tabs.each do |o, count| %>
+    <%= link_to "#{o.title} · #{count}", admin_job_opening_path(slug, o),
+          class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors #{@opening&.id == o.id ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}" %>
+  <% end %>
+  <%= link_to "General applications · #{@general_count}", admin_general_job_applications_path(slug),
+        class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors #{@opening.nil? ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}" %>
+</nav>
+
+<%# Filters (GET) %>
+<% board_path = @opening ? admin_job_opening_path(slug, @opening) : admin_general_job_applications_path(slug) %>
+<%= form_with url: board_path, method: :get, class: "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4" do %>
+  <div class="relative w-full sm:max-w-sm">
+    <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+    <%= search_field_tag :q, @query, placeholder: "Search name or email",
+          class: "block w-full rounded-xl border border-gray-300 pl-9 pr-3 py-2.5 text-sm placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" %>
+  </div>
+  <div class="flex items-center gap-2">
+    <label for="source" class="text-sm text-gray-500">Source</label>
+    <%= select_tag :source, options_for_select(@sources.map { |k, v| [v, k] }, @source), include_blank: "All sources",
+          onchange: "this.form.requestSubmit()",
+          class: "rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:border-primary-500 focus:ring-primary-500" %>
+    <noscript><button class="text-sm text-primary-600 font-semibold">Filter</button></noscript>
+    <%= link_to "List view", admin_job_applications_path(slug, job_opening_id: @opening&.id || "general", stage: "active"),
+          class: "#{RecruitmentHelper::OUTLINE_BTN} !py-2" %>
+  </div>
+<% end %>
+
+<%# Board %>
+<div class="overflow-x-auto pb-2">
+  <div class="grid grid-cols-5 gap-3 min-w-[1060px]">
+    <% JobApplication::ACTIVE_STAGES.each do |stage| %>
+      <% cards = @columns[stage] %>
+      <section class="bg-gray-100 rounded-2xl p-3 flex flex-col gap-2" aria-label="<%= JobApplication.stage_label(stage) %>">
+        <header class="px-1 mb-1">
+          <div class="flex items-center justify-between">
+            <%= stage_badge(stage) %>
+            <span class="text-sm font-semibold text-gray-600"><%= cards.size %></span>
+          </div>
+          <p class="text-xs text-gray-500 mt-1.5"><%= JobApplication::STAGES[stage][:hint] %></p>
+        </header>
+        <% cards.each do |app| %>
+          <%= render "board_card", app: app %>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+</div>
+
+<%# Closed strip %>
+<div class="<%= RecruitmentHelper::CARD_CLASS %> px-5 py-4 mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div class="flex items-center gap-2 flex-wrap">
+    <span class="text-sm font-semibold text-gray-900 mr-1">Closed</span>
+    <% JobApplication::CLOSED_STAGES.each do |stage| %>
+      <%= stage_badge(stage, label: "#{JobApplication.stage_label(stage)} · #{@closed_counts[stage].to_i}") %>
+    <% end %>
+  </div>
+  <%= link_to "Show closed applications",
+        admin_job_applications_path(slug, job_opening_id: @opening&.id || "general", stage: "closed"),
+        class: "text-sm font-semibold text-primary-600 hover:text-primary-700" %>
+</div>

@@ -1,0 +1,52 @@
+<%# Manager — Candidates to interview (own team's openings only) %>
+<% slug = @current_company.slug %>
+<h1 class="text-2xl font-bold text-gray-900">Candidates to interview</h1>
+<p class="text-sm text-gray-500 mt-1 mb-6">Candidates for your team's roles. HR moves them between stages; you can add notes and interview feedback.</p>
+
+<section class="<%= RecruitmentHelper::CARD_CLASS %> p-5 mb-6">
+  <h2 class="text-sm font-semibold text-gray-900 mb-3">Your interviews</h2>
+  <% if @interviews.empty? %>
+    <p class="text-sm text-gray-500">You have no interviews assigned.</p>
+  <% else %>
+    <ul class="divide-y divide-gray-100">
+      <% @interviews.each do |iv| %>
+        <li class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <%= link_to iv.job_application.candidate.full_name, manager_job_application_path(slug, iv.job_application),
+                  class: "text-sm font-semibold text-gray-900 hover:text-primary-600" %>
+            <p class="text-xs text-gray-500">
+              <%= iv.job_application.opening_title %> · <%= iv.mode_label %> ·
+              <%= in_company_zone(iv.scheduled_at, @current_company).strftime("%a %-d %b, %H:%M") %>
+            </p>
+          </div>
+          <span class="text-xs <%= iv.feedback_given? ? 'text-gray-500' : 'text-amber-700 font-semibold' %>">
+            <%= iv.feedback_given? ? "Feedback given" : "Feedback not yet given" %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
+
+<div class="<%= RecruitmentHelper::CARD_CLASS %> overflow-x-auto">
+  <table class="min-w-[640px] w-full text-sm">
+    <thead class="bg-gray-50 border-b border-gray-200">
+      <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <th class="px-5 py-3">Candidate</th><th class="px-5 py-3">Role</th><th class="px-5 py-3">Stage</th><th class="px-5 py-3">In stage</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      <% if @applications.empty? %>
+        <tr><td colspan="4" class="px-5 py-10 text-center text-gray-500">No candidates for your team right now.</td></tr>
+      <% end %>
+      <% @applications.each do |app| %>
+        <tr>
+          <td class="px-5 py-3"><%= link_to app.candidate.full_name, manager_job_application_path(slug, app), class: "font-semibold text-gray-900 hover:text-primary-600" %></td>
+          <td class="px-5 py-3 text-gray-700"><%= app.opening_title %></td>
+          <td class="px-5 py-3"><%= stage_badge(app.stage) %></td>
+          <td class="px-5 py-3 text-gray-500"><%= app.time_in_stage_label %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

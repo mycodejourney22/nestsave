@@ -1,0 +1,28 @@
+<% content_for :title, "Privacy notice for applicants · #{@current_company.name}" %>
+<%= render layout: "careers/shell" do %>
+  <div class="max-w-2xl mx-auto px-5 py-12 text-gray-700">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">Privacy notice for applicants</h1>
+    <%# Placeholder wording. HR should review it and replace the bracketed parts. %>
+    <div class="space-y-5 text-sm leading-relaxed">
+      <section>
+        <h2 class="text-base font-semibold text-gray-900 mb-1">What we keep</h2>
+        <p>Your name, contact details, CV, cover letter and any links you send, plus notes and interview feedback from the people involved in hiring.</p>
+      </section>
+      <section>
+        <h2 class="text-base font-semibold text-gray-900 mb-1">Why</h2>
+        <p>To consider you for the role you applied for and for similar future roles at <%= @current_company.name %>. Only HR and the hiring team's manager can see your application.</p>
+      </section>
+      <section>
+        <h2 class="text-base font-semibold text-gray-900 mb-1">For how long</h2>
+        <p>If your application is unsuccessful, we delete it <%= pluralize(@current_company.candidate_retention_months, "month") %> after the decision. If you join us, your CV is kept with your employee record.</p>
+      </section>
+      <section>
+        <h2 class="text-base font-semibold text-gray-900 mb-1">Your choices</h2>
+        <p>You can ask us to delete your details at any time by contacting [HR contact email].</p>
+      </section>
+      <p class="text-xs text-gray-500">[<%= @current_company.name %> may add further details here, such as the data controller's name and address.]</p>
+    </div>
+    <%= link_to "Back to open roles", careers_path(@current_company.slug),
+          class: "inline-block mt-8 text-sm font-semibold text-primary-600 hover:text-primary-700" %>
+  </div>
+<% end %>

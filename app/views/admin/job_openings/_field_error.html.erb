@@ -1,0 +1,3 @@
+<% if record.errors[field].any? %>
+  <p class="text-xs text-red-600 mt-1"><%= record.errors.full_messages_for(field).first %></p>
+<% end %>

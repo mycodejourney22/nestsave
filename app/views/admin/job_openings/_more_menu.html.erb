@@ -1,0 +1,49 @@
+<%# "More" actions for one opening: a <select> with JS, plain links/buttons without. %>
+<% slug = @current_company.slug %>
+<%
+  items = case
+    when opening.open?
+      [
+        { label: "View on careers page", url: career_path(slug, opening.slug), method: "get", target: "_blank" },
+        { label: "Duplicate",     url: duplicate_admin_job_opening_path(slug, opening), method: "post" },
+        { label: "Close opening", url: close_admin_job_opening_path(slug, opening), method: "patch",
+          confirm: "Close #{opening.title}? It comes off the careers page. Candidates are kept." }
+      ]
+    when opening.draft?
+      [
+        { label: "Preview",   url: preview_admin_job_opening_path(slug, opening), method: "get", target: "_blank" },
+        { label: "Publish",   url: publish_admin_job_opening_path(slug, opening), method: "patch" },
+        { label: "Duplicate", url: duplicate_admin_job_opening_path(slug, opening), method: "post" },
+        { label: "Delete",    url: admin_job_opening_path(slug, opening), method: "delete",
+          confirm: "Delete the draft #{opening.title}? This can't be undone." }
+      ]
+    else
+      [
+        { label: "Reopen",    url: reopen_admin_job_opening_path(slug, opening), method: "patch" },
+        { label: "Duplicate", url: duplicate_admin_job_opening_path(slug, opening), method: "post" }
+      ]
+  end
+%>
+<div data-controller="action-menu" class="w-40">
+  <select aria-label="More actions for <%= opening.title %>" data-action="change->action-menu#run"
+          class="hidden w-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs bg-white text-gray-700 focus:border-primary-500 focus:ring-primary-500">
+    <option value="">More</option>
+    <% items.each do |item| %>
+      <option value="<%= item[:label] %>" data-url="<%= item[:url] %>" data-method="<%= item[:method] %>"
+              <% if item[:confirm] %>data-confirm="<%= item[:confirm] %>"<% end %>
+              <% if item[:target] %>data-target="<%= item[:target] %>"<% end %>><%= item[:label] %></option>
+    <% end %>
+  </select>
+  <noscript>
+    <div class="flex flex-col items-end gap-1 text-xs">
+      <% items.each do |item| %>
+        <% if item[:method] == "get" %>
+          <%= link_to item[:label], item[:url], class: "text-primary-600 hover:underline" %>
+        <% else %>
+          <%= button_to item[:label], item[:url], method: item[:method], class: "text-primary-600 hover:underline",
+                form: { data: (item[:confirm] ? { turbo_confirm: item[:confirm] } : {}) } %>
+        <% end %>
+      <% end %>
+    </div>
+  </noscript>
+</div>

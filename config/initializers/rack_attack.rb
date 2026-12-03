@@ -55,6 +55,20 @@ class Rack::Attack
     client_ip(req) if req.post? && req.path == "/users/sign_in"
   end
 
+  # ── Public careers applications ──────────────────────────────────────────
+  # POST /:company_slug/careers/apply and /:company_slug/careers/:opening_slug/apply
+  CAREERS_APPLY = %r{\A/[^/]+/careers/(?:[^/]+/)?apply\z}
+
+  def self.careers_apply?(req) = req.post? && CAREERS_APPLY.match?(req.path)
+
+  throttle("careers_apply/ip/10min", limit: 5, period: 10.minutes) do |req|
+    client_ip(req) if careers_apply?(req)
+  end
+
+  throttle("careers_apply/ip/day", limit: 20, period: 1.day) do |req|
+    client_ip(req) if careers_apply?(req)
+  end
+
   # ── Response ─────────────────────────────────────────────────────────────
   self.throttled_responder = lambda do |req|
     match   = req.env["rack.attack.match_data"] || {}

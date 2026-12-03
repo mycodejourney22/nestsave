@@ -1,0 +1,11 @@
+<%# HR-only preview of the public application page. Works for drafts. %>
+<div class="bg-yellow-100 border border-yellow-300 text-yellow-900 rounded-xl px-4 py-3 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+  <p class="text-sm font-semibold">Preview, not live. This is how <%= @opening.title %> will look on your careers page.</p>
+  <%= link_to "Back to editing", edit_admin_job_opening_path(@current_company.slug, @opening), class: "text-sm font-semibold underline" %>
+</div>
+<div class="bg-white rounded-2xl border border-gray-200 p-6 md:p-10">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+    <div><%= render "careers/opening_details", opening: @opening %></div>
+    <div><%= render "careers/application_form", opening: @opening, form: {}, errors: nil, preview: true %></div>
+  </div>
+</div>

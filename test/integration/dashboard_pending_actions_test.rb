@@ -6,6 +6,8 @@ class DashboardPendingActionsTest < ActionDispatch::IntegrationTest
   setup { Rack::Attack.reset! }
 
   test "dashboard renders the pending actions partial with the turbo stream target" do
+    # Recruitment fixtures include a "new" application; clear it so nothing is pending.
+    JobApplication.where(stage: "new").update_all(stage: "shortlisted")
     sign_in users(:hr_a)
     get "/studio-a/admin/dashboard"
     assert_response :success

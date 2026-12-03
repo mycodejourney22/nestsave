@@ -1,0 +1,27 @@
+<%# Public careers page frame: the company's name, not NestSave branding. %>
+<% content_for :title, "Careers at #{@current_company.name}" unless content_for?(:title) %>
+<div class="min-h-screen flex flex-col bg-white">
+  <header class="border-b border-gray-200">
+    <div class="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
+      <%= link_to careers_path(@current_company.slug), class: "flex items-center gap-3" do %>
+        <span class="w-8 h-8 rounded-lg bg-gray-900 text-white text-xs font-bold flex items-center justify-center">
+          <%= @current_company.name.split.first(2).map { |w| w[0] }.join.upcase %>
+        </span>
+        <span class="text-base font-semibold text-gray-900"><%= @current_company.name %></span>
+      <% end %>
+      <%= link_to "Open roles", careers_path(@current_company.slug, anchor: "open-roles"),
+            class: "text-sm font-semibold text-primary-600 hover:text-primary-700" %>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <%= yield %>
+  </main>
+
+  <footer class="border-t border-gray-200">
+    <div class="max-w-5xl mx-auto px-5 py-6 flex items-center justify-between text-xs text-gray-500">
+      <span>&copy; <%= @current_company.name %></span>
+      <span>Hiring powered by NestSave</span>
+    </div>
+  </footer>
+</div>

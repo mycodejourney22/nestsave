@@ -1,0 +1,28 @@
+ada:
+  company: studio_a
+  first_name: Ada
+  last_name: Okafor
+  email: ada@example.test
+  consent_given_at: <%= 20.days.ago.to_fs(:db) %>
+  retain_until: <%= 160.days.from_now.to_date %>
+ben:
+  company: studio_a
+  first_name: Ben
+  last_name: Stone
+  email: ben@example.test
+  consent_given_at: <%= 3.days.ago.to_fs(:db) %>
+  retain_until: <%= 180.days.from_now.to_date %>
+cara:
+  company: studio_a
+  first_name: Cara
+  last_name: Lee
+  email: cara@example.test
+  consent_given_at: <%= 15.days.ago.to_fs(:db) %>
+  retain_until: <%= 165.days.from_now.to_date %>
+b_cand:
+  company: studio_b
+  first_name: Bola
+  last_name: Ade
+  email: bola@example.test
+  consent_given_at: <%= 5.days.ago.to_fs(:db) %>
+  retain_until: <%= 175.days.from_now.to_date %>

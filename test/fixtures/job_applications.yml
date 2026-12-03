@@ -1,0 +1,37 @@
+# ada_prod is the only one manager_a (production) can see: own team, shortlisted.
+ada_prod:
+  company: studio_a
+  candidate: ada
+  job_opening: prod_designer
+  source: careers_page
+  stage: shortlisted
+  stage_changed_at: <%= 5.days.ago.to_fs(:db) %>
+  rating: 4
+ben_prod_new:
+  company: studio_a
+  candidate: ben
+  job_opening: prod_designer
+  source: referral
+  source_detail: Ada O.
+  stage: new
+  stage_changed_at: <%= 9.days.ago.to_fs(:db) %>
+cara_design:
+  company: studio_a
+  candidate: cara
+  job_opening: design_editor
+  source: linkedin
+  stage: interviewing
+  stage_changed_at: <%= 3.days.ago.to_fs(:db) %>
+ada_general:
+  company: studio_a
+  candidate: ada
+  source: careers_page
+  stage: shortlisted
+  stage_changed_at: <%= 2.days.ago.to_fs(:db) %>
+b_app:
+  company: studio_b
+  candidate: b_cand
+  job_opening: b_role
+  source: careers_page
+  stage: shortlisted
+  stage_changed_at: <%= 1.day.ago.to_fs(:db) %>

@@ -1,0 +1,30 @@
+<% slug = @current_company.slug %>
+<article class="bg-white rounded-xl border border-gray-200 p-3 shadow-sm">
+  <div class="flex items-start gap-2.5">
+    <%= initials_avatar(app.candidate.initials) %>
+    <div class="min-w-0">
+      <%= link_to app.candidate.full_name, admin_job_application_path(slug, app),
+            class: "block text-sm font-semibold text-gray-900 hover:text-primary-600 leading-snug" %>
+      <p class="text-xs text-gray-500 truncate" title="<%= app.source_line %>"><%= app.source_line %></p>
+    </div>
+  </div>
+  <div class="flex items-center justify-between text-xs mt-3">
+    <span class="text-gray-500">Applied <%= app.created_at.strftime("%-d %b") %></span>
+    <span class="<%= app.stale? ? 'text-amber-600 font-semibold' : 'text-gray-500' %>" data-stale="<%= app.stale? %>"><%= app.time_in_stage_label %></span>
+  </div>
+  <div class="flex items-center justify-between gap-2 mt-2">
+    <span class="text-xs text-gray-500 leading-tight"><%= app.rating ? "Rated #{app.rating} / 5" : "Not rated" %></span>
+    <%= form_with url: move_stage_admin_job_application_path(slug, app), method: :patch,
+          data: { controller: "auto-submit" }, class: "flex items-center gap-1" do %>
+      <%= hidden_field_tag :return_to, "board", id: nil %>
+      <select name="stage" aria-label="Move <%= app.candidate.full_name %> to" data-action="change->auto-submit#submit"
+              class="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-xs bg-white text-gray-700 focus:border-primary-500 focus:ring-primary-500">
+        <option value="">Move to…</option>
+        <% stage_options(except: app.stage).each do |label, key| %>
+          <option value="<%= key %>" <% if key == "unsuccessful" %>data-redirect="<%= admin_job_application_path(slug, app, stage: 'unsuccessful') %>"<% end %>><%= label %></option>
+        <% end %>
+      </select>
+      <noscript><button type="submit" class="text-xs font-semibold text-primary-600">Move</button></noscript>
+    <% end %>
+  </div>
+</article>

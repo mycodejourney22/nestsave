@@ -1,0 +1,25 @@
+<%# Left column of the application page: the full job description (or the general-application intro). %>
+<% if opening %>
+  <p class="text-xs font-semibold uppercase tracking-widest text-primary-700 mb-2">Apply for</p>
+  <h1 class="text-2xl md:text-3xl font-bold text-gray-900"><%= opening.title %></h1>
+  <p class="text-sm text-gray-500 mt-2"><%= opening.public_meta_line %></p>
+  <% if opening.salary_visible? && opening.salary_display %>
+    <p class="text-sm font-semibold text-gray-800 mt-1"><%= opening.salary_display %></p>
+  <% end %>
+
+  <div class="mt-6 space-y-6">
+    <% [["About the role", opening.description], ["What you'll do", opening.responsibilities],
+        ["What we're looking for", opening.requirements], ["Nice to have", opening.nice_to_have],
+        ["What we offer", opening.benefits]].each do |heading, text| %>
+      <% next if text.blank? %>
+      <section>
+        <h2 class="text-base font-semibold text-gray-900 mb-2"><%= heading %></h2>
+        <%= format_job_text(text) %>
+      </section>
+    <% end %>
+  </div>
+<% else %>
+  <p class="text-xs font-semibold uppercase tracking-widest text-primary-700 mb-2">General application</p>
+  <h1 class="text-2xl md:text-3xl font-bold text-gray-900">Send us your CV</h1>
+  <p class="text-sm text-gray-600 mt-3">There's no specific role for this. We'll keep your CV on file and get in touch if something suitable comes up.</p>
+<% end %>

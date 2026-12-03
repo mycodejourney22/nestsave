@@ -1,0 +1,47 @@
+module Recruitment
+  # Hired candidate → employee, through the existing invite flow
+  # (Admin::CompanyMembershipsController). This service does not invite anyone:
+  #   .prefill  → the values for the invite form
+  #   .call     → after the invite was created: link the profile and copy the CV
+  class ConvertToEmployeeService
+    def self.prefill(application:)
+      return Result.failure("Only hired candidates can be converted to employees.") unless application.stage_hired?
+      return Result.failure("This candidate has already been converted.") if application.employee_profile_id
+
+      opening = application.job_opening
+      Result.success(
+        full_name:       application.candidate.full_name,
+        email:           application.candidate.email,
+        job_title:       opening&.title,
+        team_id:         opening&.team_id,
+        department_id:   opening&.department_id,
+        employment_type: opening&.employment_type.presence || "full_time"
+      )
+    end
+
+    def self.call(application:, profile:, user:)
+      return Result.failure("Only hired candidates can be converted to employees.") unless application.stage_hired?
+      return Result.failure("This candidate has already been converted.") if application.employee_profile_id
+      unless profile.company_membership&.company_id == application.company_id
+        return Result.failure("The employee profile belongs to another company.")
+      end
+
+      ActiveRecord::Base.transaction do
+        application.update!(employee_profile: profile)
+
+        if application.cv.attached?
+          # A new blob (not shared), so purging the candidate later can't remove the employee's copy.
+          blob = application.cv.blob
+          doc = profile.documents.build(title: "CV", category: "other", uploaded_by: user.id,
+                                        notes: "Copied from the job application")
+          doc.file.attach(io: StringIO.new(blob.download), filename: blob.filename.to_s,
+                          content_type: blob.content_type)
+          doc.save!
+        end
+      end
+      Result.success(application)
+    rescue ActiveRecord::RecordInvalid => e
+      Result.failure(e.record.errors.full_messages.to_sentence)
+    end
+  end
+end

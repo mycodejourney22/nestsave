@@ -1,0 +1,89 @@
+<%# Right column: the application form. Locals: opening (nil = general), form (hash), errors, preview (bool). %>
+<% company = @current_company %>
+<% input = "block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition" %>
+<% label = "block text-sm font-medium text-gray-700 mb-1.5" %>
+<% preview = local_assigns[:preview] %>
+<% url = preview ? "#" : (opening ? career_applications_path(company.slug, opening.slug) : general_applications_path(company.slug)) %>
+<% cover_mode = opening&.cover_letter_mode || "optional" %>
+
+<div class="rounded-2xl border border-gray-200 p-5 md:p-6">
+  <%= form_with url: url, method: :post, multipart: true, scope: :application, data: { turbo: false } do |f| %>
+    <% if errors.present? %>
+      <div class="mb-5 rounded-xl bg-red-50 border border-red-200 px-4 py-3" role="alert">
+        <p class="text-sm font-semibold text-red-700 mb-1">Please fix the following:</p>
+        <ul class="list-disc list-inside space-y-0.5">
+          <% errors.each do |msg| %><li class="text-sm text-red-600"><%= msg %></li><% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <fieldset <%= "disabled" if preview %> class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= f.label :first_name, "First name", class: label %>
+          <%= f.text_field :first_name, value: form["first_name"], required: true, autocomplete: "given-name", maxlength: 80, class: input %>
+        </div>
+        <div>
+          <%= f.label :last_name, "Last name", class: label %>
+          <%= f.text_field :last_name, value: form["last_name"], required: true, autocomplete: "family-name", maxlength: 80, class: input %>
+        </div>
+        <div>
+          <%= f.label :email, "Email", class: label %>
+          <%= f.email_field :email, value: form["email"], required: true, autocomplete: "email", class: input %>
+        </div>
+        <div>
+          <%= f.label :phone, "Phone", class: label %>
+          <%= f.telephone_field :phone, value: form["phone"], autocomplete: "tel", class: input %>
+        </div>
+      </div>
+
+      <div>
+        <%= f.label :linkedin_url, "LinkedIn or portfolio link", class: "block text-sm font-medium text-gray-700" %>
+        <p class="text-xs text-gray-400 mb-1.5">Optional</p>
+        <%= f.url_field :linkedin_url, value: form["linkedin_url"], placeholder: "https://", class: input %>
+      </div>
+
+      <div data-controller="file-name">
+        <span class="<%= label %>">CV</span>
+        <label class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 hover:bg-gray-100 px-4 py-6 text-center cursor-pointer focus-within:ring-2 focus-within:ring-primary-300">
+          <svg class="w-6 h-6 text-primary-600 mb-1" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+          <span class="text-sm font-semibold text-primary-700" data-file-name-target="name">Upload your CV</span>
+          <span class="text-xs text-gray-500 mt-0.5">PDF, DOC or DOCX · max 10 MB</span>
+          <%= f.file_field :cv, required: true, accept: ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                class: "sr-only", data: { file_name_target: "input", action: "change->file-name#show" } %>
+        </label>
+        <% if errors.present? %><p class="text-xs text-gray-500 mt-1">For your security, please choose your CV file again.</p><% end %>
+      </div>
+
+      <% unless cover_mode == "hidden" %>
+        <div>
+          <%= f.label :cover_letter, "Cover letter", class: "block text-sm font-medium text-gray-700" %>
+          <p class="text-xs text-gray-400 mb-1.5"><%= cover_mode == "required" ? "Required" : "Optional" %></p>
+          <%= f.text_area :cover_letter, value: form["cover_letter"], rows: 5, maxlength: 10_000,
+                required: cover_mode == "required", class: input %>
+        </div>
+      <% end %>
+
+      <%# Honeypot: hidden from people, filled in by bots. %>
+      <div class="absolute -left-[10000px] w-px h-px overflow-hidden" aria-hidden="true">
+        <label for="company_website">Company website</label>
+        <input type="text" id="company_website" name="company_website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <label class="flex items-start gap-2.5 text-sm text-gray-700">
+        <%= f.check_box :consent, { checked: form["consent"] == "1", required: true,
+              class: "mt-0.5 rounded border-gray-300 text-primary-500 focus:ring-primary-500" }, "1", "0" %>
+        <span>
+          I agree that <%= company.name %> can keep my details and CV to consider me for this and future roles, as described in the
+          <%= link_to "privacy notice", careers_privacy_path(company.slug), class: "text-primary-600 underline", target: "_blank", rel: "noopener" %>.
+          Unsuccessful applications are deleted after <%= pluralize(company.candidate_retention_months, "month") %>.
+        </span>
+      </label>
+
+      <button type="submit" class="w-full bg-primary-500 hover:bg-primary-600 text-white font-semibold px-5 py-3 rounded-xl text-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+        Submit application
+      </button>
+      <p class="text-center text-xs text-gray-500">You'll get an email to confirm we've received it.</p>
+    </fieldset>
+  <% end %>
+</div>

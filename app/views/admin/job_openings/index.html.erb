@@ -1,0 +1,160 @@
+<%# Admin — Job openings (screen 5) %>
+<% slug = @current_company.slug %>
+<% public_url = careers_url(slug) %>
+
+<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Job openings</h1>
+    <p class="text-sm text-gray-500 mt-1">Roles you're hiring for. Open roles appear on your public careers page.</p>
+  </div>
+  <%= link_to "+ New job opening", new_admin_job_opening_path(slug), class: RecruitmentHelper::PRIMARY_BTN %>
+</div>
+
+<%# Careers page status card %>
+<div class="<%= RecruitmentHelper::CARD_CLASS %> p-4 mb-6">
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <% if @current_company.careers_page_enabled? %>
+      <div class="flex items-start gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-primary-500 mt-1.5 flex-shrink-0"></span>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-gray-900">Careers page is on</p>
+          <p class="text-sm text-gray-500 break-all"><%= public_url %></p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="<%= RecruitmentHelper::OUTLINE_BTN %> !py-2"
+                data-controller="clipboard" data-clipboard-text-value="<%= public_url %>" data-action="clipboard#copy">Copy link</button>
+        <%= link_to "View page", careers_path(slug), target: "_blank", rel: "noopener", class: "#{RecruitmentHelper::OUTLINE_BTN} !py-2" %>
+        <a href="#careers-settings" class="text-sm font-semibold text-primary-600 hover:text-primary-700 px-2"
+           onclick="document.getElementById('careers-settings').classList.toggle('hidden'); return false;">Careers settings</a>
+      </div>
+    <% else %>
+      <div class="flex items-start gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-gray-300 mt-1.5 flex-shrink-0"></span>
+        <p class="text-sm text-gray-700"><strong class="font-semibold text-gray-900">Careers page is off.</strong> Applicants can't see your openings yet.</p>
+      </div>
+      <%= button_to "Turn on", admin_careers_settings_path(slug), method: :patch,
+            params: { company: { careers_page_enabled: "1" } }, class: RecruitmentHelper::PRIMARY_BTN %>
+    <% end %>
+  </div>
+
+  <%# Careers settings (the app has no company settings page yet) %>
+  <div id="careers-settings" class="<%= 'hidden' unless @show_settings %> border-t border-gray-100 mt-4 pt-4">
+    <%= form_with model: @current_company, url: admin_careers_settings_path(slug), method: :patch, scope: :company do |f| %>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="md:col-span-2">
+          <%= f.label :careers_intro, "Careers intro", class: RecruitmentHelper::LABEL_CLASS %>
+          <%= f.text_area :careers_intro, rows: 3, class: RecruitmentHelper::INPUT_CLASS,
+                placeholder: "Who you are, what it's like to work here, and how hiring works." %>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <%= f.label :candidate_retention_months, "Keep unsuccessful applications for (months)", class: RecruitmentHelper::LABEL_CLASS %>
+            <%= f.number_field :candidate_retention_months, min: 1, max: 36, class: RecruitmentHelper::INPUT_CLASS %>
+          </div>
+          <label class="flex items-center gap-2 text-sm text-gray-700">
+            <%= f.check_box :careers_page_enabled, class: "rounded border-gray-300 text-primary-500 focus:ring-primary-500" %>
+            Careers page is on
+          </label>
+        </div>
+      </div>
+      <div class="mt-4">
+        <%= f.submit "Save careers settings", class: RecruitmentHelper::PRIMARY_BTN %>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<%# Status tabs + team filter %>
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-gray-200 mb-4">
+  <nav class="flex gap-1 overflow-x-auto -mb-px">
+    <% { "open" => "Open", "draft" => "Drafts", "closed" => "Closed" }.each do |key, label| %>
+      <%= link_to "#{label} · #{@status_counts[key].to_i}",
+            admin_job_openings_path(slug, status: key, team_id: @team_id),
+            class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors #{@status == key ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}" %>
+    <% end %>
+  </nav>
+  <%= form_with url: admin_job_openings_path(slug), method: :get, class: "flex items-center gap-2 pb-2" do %>
+    <%= hidden_field_tag :status, @status %>
+    <label for="team_id" class="text-sm text-gray-500">Team</label>
+    <%= select_tag :team_id, options_for_select(@teams.map { |t| [t.name, t.id] }, @team_id),
+          include_blank: "All teams", onchange: "this.form.requestSubmit()",
+          class: "rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:border-primary-500 focus:ring-primary-500" %>
+    <noscript><button class="text-sm text-primary-600 font-semibold">Filter</button></noscript>
+  <% end %>
+</div>
+
+<% if @openings.empty? %>
+  <div class="<%= RecruitmentHelper::CARD_CLASS %> py-14 text-center">
+    <p class="text-sm text-gray-500">No job openings here yet.</p>
+  </div>
+<% else %>
+  <div class="<%= RecruitmentHelper::CARD_CLASS %> overflow-x-auto">
+    <table class="min-w-[880px] w-full text-sm">
+      <thead class="bg-gray-50 border-b border-gray-200">
+        <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <th class="px-5 py-3">Role</th>
+          <th class="px-5 py-3">Hiring manager</th>
+          <th class="px-5 py-3">Applicants</th>
+          <th class="px-5 py-3">Closes</th>
+          <th class="px-5 py-3">Status</th>
+          <th class="px-5 py-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @openings.each do |o| %>
+          <% counts = @stage_counts.select { |(id, _), _| id == o.id }.transform_keys(&:last) %>
+          <% total = counts.values.sum %>
+          <% new_n = counts["new"].to_i %>
+          <% in_progress = (JobApplication::ACTIVE_STAGES - ["new"]).sum { |s| counts[s].to_i } %>
+          <% closed_n = JobApplication::CLOSED_STAGES.sum { |s| counts[s].to_i } %>
+          <tr class="align-top">
+            <td class="px-5 py-4">
+              <%= link_to o.title, admin_job_opening_path(slug, o), class: "font-semibold text-gray-900 hover:text-primary-600" %>
+              <p class="text-xs text-gray-500 mt-0.5"><%= o.meta_line.presence || "No details yet" %></p>
+            </td>
+            <td class="px-5 py-4 text-gray-700"><%= o.hiring_manager&.full_name || "Not set" %></td>
+            <td class="px-5 py-4">
+              <p class="font-bold text-gray-900"><%= total %></p>
+              <p class="text-xs text-gray-500 mt-0.5">
+                <% if o.draft? %>
+                  Not published yet
+                <% elsif o.closed? %>
+                  <%= counts["hired"].to_i %> hired · <%= total - counts["hired"].to_i %> closed
+                <% else %>
+                  <%= new_n %> new · <%= in_progress %> in progress<% if closed_n.positive? %> · <%= closed_n %> closed<% end %>
+                <% end %>
+              </p>
+            </td>
+            <td class="px-5 py-4 text-gray-700">
+              <% if o.draft? %>
+                —
+              <% elsif o.closed? %>
+                Closed <%= o.closed_at&.strftime("%-d %b %Y") %>
+              <% else %>
+                <%= o.closes_on ? o.closes_on.strftime("%-d %b %Y") : "Open until filled" %>
+                <% if o.closing_date_passed? %><div class="mt-1"><%= closing_passed_badge %></div><% end %>
+              <% end %>
+            </td>
+            <td class="px-5 py-4"><%= opening_status_badge(o) %></td>
+            <td class="px-5 py-4">
+              <div class="flex flex-col items-end gap-2">
+                <div class="flex items-center gap-2">
+                  <%= link_to "Board", admin_job_opening_path(slug, o),
+                        class: "text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 px-3 py-1.5 rounded-lg" %>
+                  <%= link_to "Edit", edit_admin_job_opening_path(slug, o),
+                        class: "text-xs font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 px-3 py-1.5 rounded-lg" %>
+                </div>
+                <%= render "more_menu", opening: o %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<p class="text-xs text-gray-500 mt-4">
+  Openings with applicants can't be deleted, only closed, so the candidates' history is kept. Drafts with no applicants can be deleted.
+</p>

@@ -1,0 +1,88 @@
+<%# Admin — Applications list ("List view" / Candidates) %>
+<% slug = @current_company.slug %>
+<% input = "rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:border-primary-500 focus:ring-primary-500" %>
+
+<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-gray-900">Candidates</h1>
+    <p class="text-sm text-gray-500 mt-1">Every application, across all openings.</p>
+  </div>
+  <div class="flex items-center gap-2">
+    <%= link_to "Export CSV", admin_job_applications_path(slug, request.query_parameters.merge(format: :csv)),
+          class: RecruitmentHelper::OUTLINE_BTN, data: { turbo: false } %>
+    <%= link_to "+ Add a CV", new_admin_candidate_path(slug), class: RecruitmentHelper::PRIMARY_BTN %>
+  </div>
+</div>
+
+<%= form_with url: admin_job_applications_path(slug), method: :get,
+      class: "#{RecruitmentHelper::CARD_CLASS} p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end" do %>
+  <div class="lg:col-span-2">
+    <%= label_tag :q, "Search", class: "block text-xs font-medium text-gray-500 mb-1" %>
+    <%= search_field_tag :q, @query, placeholder: "Name or email", class: "#{input} w-full" %>
+  </div>
+  <div>
+    <%= label_tag :stage, "Stage", class: "block text-xs font-medium text-gray-500 mb-1" %>
+    <%= select_tag :stage,
+          options_for_select([["All active", "active"], ["All closed", "closed"]] + stage_options, @stage),
+          include_blank: "All stages", class: "#{input} w-full" %>
+  </div>
+  <div>
+    <%= label_tag :job_opening_id, "Opening", class: "block text-xs font-medium text-gray-500 mb-1" %>
+    <%= select_tag :job_opening_id,
+          options_for_select([["General applications", "general"]] + @openings.map { |o| [o.title, o.id] }, @job_opening_id),
+          include_blank: "All openings", class: "#{input} w-full" %>
+  </div>
+  <div>
+    <%= label_tag :source, "Source", class: "block text-xs font-medium text-gray-500 mb-1" %>
+    <%= select_tag :source, options_for_select(JobApplication::SOURCES.map { |k, v| [v, k] }, @source),
+          include_blank: "All sources", class: "#{input} w-full" %>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <div>
+      <%= label_tag :from, "From", class: "block text-xs font-medium text-gray-500 mb-1" %>
+      <%= date_field_tag :from, @from, class: "#{input} w-full" %>
+    </div>
+    <div>
+      <%= label_tag :to, "To", class: "block text-xs font-medium text-gray-500 mb-1" %>
+      <%= date_field_tag :to, @to, class: "#{input} w-full" %>
+    </div>
+  </div>
+  <div class="lg:col-span-6 flex items-center gap-3">
+    <%= submit_tag "Filter", name: nil, class: "#{RecruitmentHelper::PRIMARY_BTN} !py-2" %>
+    <%= link_to "Clear", admin_job_applications_path(slug), class: "text-sm text-gray-500 hover:text-gray-700" %>
+  </div>
+<% end %>
+
+<div class="<%= RecruitmentHelper::CARD_CLASS %> overflow-x-auto">
+  <table class="min-w-[820px] w-full text-sm">
+    <thead class="bg-gray-50 border-b border-gray-200">
+      <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <th class="px-5 py-3">Candidate</th>
+        <th class="px-5 py-3">Opening</th>
+        <th class="px-5 py-3">Stage</th>
+        <th class="px-5 py-3">Source</th>
+        <th class="px-5 py-3">Rating</th>
+        <th class="px-5 py-3">Applied</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      <% if @applications.empty? %>
+        <tr><td colspan="6" class="px-5 py-10 text-center text-gray-500">No applications match these filters.</td></tr>
+      <% end %>
+      <% @applications.each do |app| %>
+        <tr>
+          <td class="px-5 py-3">
+            <%= link_to app.candidate.full_name, admin_job_application_path(slug, app), class: "font-semibold text-gray-900 hover:text-primary-600" %>
+            <p class="text-xs text-gray-500"><%= app.candidate.email %></p>
+          </td>
+          <td class="px-5 py-3 text-gray-700"><%= app.opening_title %></td>
+          <td class="px-5 py-3"><%= stage_badge(app.stage) %></td>
+          <td class="px-5 py-3 text-gray-700"><%= app.source_line %></td>
+          <td class="px-5 py-3 text-gray-700"><%= app.rating ? "#{app.rating} / 5" : "—" %></td>
+          <td class="px-5 py-3 text-gray-500 whitespace-nowrap"><%= app.created_at.strftime("%-d %b %Y") %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<div class="mt-4"><%== pagy_nav(@pagy) if @pagy.pages > 1 %></div>

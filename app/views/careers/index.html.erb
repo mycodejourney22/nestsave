@@ -1,0 +1,44 @@
+<%= render layout: "careers/shell" do %>
+  <section class="bg-primary-50">
+    <div class="max-w-5xl mx-auto px-5 py-12">
+      <p class="text-xs font-semibold uppercase tracking-widest text-primary-700 mb-2">Careers</p>
+      <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Work with us</h1>
+      <% if @current_company.careers_intro.present? %>
+        <div class="max-w-[620px] mt-3 text-gray-600">
+          <%= simple_format(h(@current_company.careers_intro), { class: "text-base leading-relaxed mb-2" }, sanitize: false) %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="open-roles" class="max-w-5xl mx-auto px-5 py-10">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Open roles</h2>
+    <div class="space-y-3">
+      <% if @openings.empty? %>
+        <p class="text-sm text-gray-500">There are no open roles at the moment.</p>
+      <% end %>
+      <% @openings.each do |o| %>
+        <div class="rounded-2xl border border-gray-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="min-w-0">
+            <%= link_to o.title, career_path(@current_company.slug, o.slug), class: "text-base font-semibold text-gray-900 hover:text-primary-600" %>
+            <% if o.summary.present? %><p class="text-sm text-gray-600 mt-0.5"><%= o.summary %></p><% end %>
+            <p class="text-xs text-gray-500 mt-1">
+              <%= o.public_meta_line %><% if o.salary_visible? && o.salary_display %> · <%= o.salary_display %><% end %>
+            </p>
+          </div>
+          <%= link_to "Apply", new_career_application_path(@current_company.slug, o.slug),
+                class: "inline-flex items-center justify-center bg-primary-500 hover:bg-primary-600 text-white font-semibold px-5 py-2 rounded-xl text-sm flex-shrink-0" %>
+        </div>
+      <% end %>
+
+      <div class="rounded-2xl border border-dashed border-gray-300 px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="text-base font-semibold text-gray-900">Don't see a role that fits?</p>
+          <p class="text-sm text-gray-600 mt-0.5">Send us your CV and we'll keep it on file for future roles.</p>
+        </div>
+        <%= link_to "Send your CV", new_general_application_path(@current_company.slug),
+              class: "inline-flex items-center justify-center border border-primary-500 text-primary-700 hover:bg-primary-50 font-semibold px-5 py-2 rounded-xl text-sm flex-shrink-0" %>
+      </div>
+    </div>
+  </section>
+<% end %>

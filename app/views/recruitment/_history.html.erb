@@ -1,0 +1,21 @@
+<%# History timeline. Locals: application, history. %>
+<section class="<%= RecruitmentHelper::CARD_CLASS %> p-5">
+  <h2 class="text-sm font-semibold text-gray-900 mb-3">History</h2>
+  <ol class="space-y-3">
+    <% history.each do |change| %>
+      <li class="flex gap-2.5">
+        <span class="w-2 h-2 rounded-full mt-1.5 flex-shrink-0 <%= stage_dot(change.to_stage) %>"></span>
+        <div>
+          <p class="text-sm text-gray-800"><%= history_entry_text(change, application) %></p>
+          <p class="text-xs text-gray-500">
+            <%= change.created_at.strftime("%-d %b %Y") %>
+            <% if change.initial? && application.from_careers_page? %> · consent given<% end %>
+          </p>
+          <% if change.note.present? && !change.initial? %>
+            <p class="text-xs text-gray-500 italic mt-0.5"><%= change.note %></p>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+</section>
