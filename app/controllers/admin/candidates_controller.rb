@@ -91,7 +91,7 @@ module Admin
     end
 
     def candidate_params
-      params.fetch(:candidate, {}).permit(:first_name, :last_name, :email, :phone, :job_opening_id,
+      params.fetch(:candidate, {}).permit(:first_name, :last_name, :email, :phone, :job_opening_id, :team_id,
                                           :stage, :source, :source_detail, :note, :consent)
     end
 

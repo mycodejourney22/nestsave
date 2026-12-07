@@ -1,4 +1,4 @@
-# Job openings are managed by HR only. Managers see their team's openings
+# Job openings are managed by HR only. Managers see applications to their team
 # only through their applications list (JobApplicationPolicy).
 class JobOpeningPolicy < ApplicationPolicy
   def index?     = hr_or_above?

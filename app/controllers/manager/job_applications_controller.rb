@@ -9,7 +9,7 @@ module Manager
 
     def index
       authorize JobApplication.new(company: @current_company)
-      @applications = visible_applications.includes(:candidate, job_opening: :team)
+      @applications = visible_applications.includes(:candidate, :team, :job_opening)
                                           .order(stage_changed_at: :asc).to_a
       @interviews = Interview.where(job_application_id: visible_applications.select(:id))
                              .where(interviewer_id: current_user.id)

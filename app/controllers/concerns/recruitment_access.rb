@@ -10,7 +10,7 @@ module RecruitmentAccess
   end
 
   def find_visible_application(id)
-    visible_applications.includes(:candidate, job_opening: :team).find(id)
+    visible_applications.includes(:candidate, :team, :job_opening).find(id)
   end
 
   # Only PDFs may be shown inline; everything else downloads.

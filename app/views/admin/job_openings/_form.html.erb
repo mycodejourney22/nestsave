@@ -51,11 +51,6 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <%= f.label :team_id, "Team", class: label %>
-              <%= f.select :team_id, @teams.map { |t| [t.name, t.id] }, { include_blank: "Choose a team" }, class: input + err.(:team) %>
-              <%= render "field_error", record: o, field: :team %>
-            </div>
-            <div>
               <%= f.label :department_id, "Department", class: label %>
               <%= f.select :department_id, @departments.map { |d| [d.name, d.id] }, { include_blank: "Not set" }, class: input + err.(:department) %>
               <%= render "field_error", record: o, field: :department %>
@@ -93,6 +88,34 @@
       <%# 2. Location and pay %>
       <section class="<%= card %>">
         <h2 class="text-base font-semibold text-gray-900 mb-4">Location and pay</h2>
+        <fieldset class="mb-5" data-controller="studio-picker">
+          <%= hidden_field_tag "job_opening[studio_ids][]", "", id: nil %><%# so unticking every box clears them %>
+          <legend class="block text-sm font-medium text-gray-700">Studios</legend>
+          <p class="text-xs text-gray-500 mb-2">Tick every studio you're hiring for. Applicants choose one of them when they apply.</p>
+          <div class="rounded-xl border <%= o.errors[:teams].any? ? 'border-red-400 ring-1 ring-red-300' : 'border-gray-200' %> p-3">
+            <label class="flex items-center gap-2.5 text-sm font-semibold text-gray-900 cursor-pointer">
+              <%= f.check_box :all_teams, class: "rounded border-gray-300 text-primary-500 focus:ring-primary-500",
+                    data: { studio_picker_target: "all", action: "change->studio-picker#toggle" } %>
+              All studios <span class="font-normal text-gray-500">(including any you add later)</span>
+            </label>
+            <% if @teams.any? %>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 mt-3 pt-3 border-t border-gray-100">
+                <% chosen = o.studio_ids %>
+                <% @teams.each do |t| %>
+                  <label class="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
+                    <%= check_box_tag "job_opening[studio_ids][]", t.id, chosen.include?(t.id), id: "studio_#{t.id}",
+                          class: "rounded border-gray-300 text-primary-500 focus:ring-primary-500 disabled:opacity-60",
+                          data: { studio_picker_target: "studio" } %>
+                    <%= t.name %>
+                  </label>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="text-sm text-gray-500 mt-3 pt-3 border-t border-gray-100">You haven't set up any teams yet.</p>
+            <% end %>
+          </div>
+          <%= render "field_error", record: o, field: :teams %>
+        </fieldset>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <%= f.label :location, "Location", class: label %>

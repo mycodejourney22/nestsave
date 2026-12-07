@@ -5,7 +5,7 @@ module Recruitment
   class SubmitApplicationService
     def self.call(**args) = new(**args).call
 
-    # params: first_name, last_name, email, phone, linkedin_url, cover_letter
+    # params: first_name, last_name, email, phone, linkedin_url, cover_letter, team_id
     def initialize(company:, opening:, params:, cv:, consent:)
       @company = company
       @opening = opening
@@ -21,6 +21,9 @@ module Recruitment
       if @opening&.cover_letter_required? && @params[:cover_letter].to_s.strip.blank?
         errors << "Please add a cover letter."
       end
+
+      team = StudioChoice.resolve(@opening, @params[:team_id])
+      errors << "Please choose the studio you're applying to." if team.nil? && StudioChoice.required?(@opening)
 
       candidate = CandidateFinder.find_or_build(@company, @params)
       errors.concat(candidate.errors.full_messages) unless candidate.valid?
@@ -40,12 +43,15 @@ module Recruitment
           application.require_cv = true
           application.cv.attach(@cv)
           application.cover_letter = cover_letter if cover_letter.present?
+          moved = team && application.team_id != team.id
+          application.team = team if team
           application.save!
           application.notes.create!(body: "Applied again through the careers page on " \
-                                          "#{Date.current.strftime('%-d %b %Y')}. The CV was replaced with the new one.")
+                                          "#{Date.current.strftime('%-d %b %Y')}. The CV was replaced with the new one." +
+                                          (moved ? " Now applying to #{team.name}." : ""))
         else
           application = JobApplication.new(
-            company: @company, candidate: candidate, job_opening: @opening,
+            company: @company, candidate: candidate, job_opening: @opening, team: team,
             source: "careers_page", stage: "new", stage_changed_at: Time.current,
             cover_letter: cover_letter, require_cv: true
           )

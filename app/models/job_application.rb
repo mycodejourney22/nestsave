@@ -1,10 +1,12 @@
-# One candidate applying for one opening (job_opening_id nil = general application).
+# One candidate applying for one opening (job_opening_id nil = general application),
+# at one of the opening's studios (team).
 # CVs are personal data: never link to their storage URL; serve them only
 # through the authorised `cv` controller actions.
 class JobApplication < ApplicationRecord
   belongs_to :company
   belongs_to :candidate
   belongs_to :job_opening,      optional: true
+  belongs_to :team,             optional: true # the studio applied to
   belongs_to :employee_profile, optional: true
   belongs_to :adder, class_name: "User", foreign_key: :added_by, optional: true
 
@@ -83,6 +85,7 @@ class JobApplication < ApplicationRecord
   validate  :cv_file_allowed
   validate  :cover_letter_file_allowed
   validate  :belongs_to_same_company
+  validate  :team_offered_by_opening, if: -> { team && will_save_change_to_team_id? }
 
   before_validation { self.stage_changed_at ||= Time.current }
 
@@ -97,6 +100,13 @@ class JobApplication < ApplicationRecord
   def closed?          = CLOSED_STAGES.include?(stage)
   def general?         = job_opening_id.nil?
   def opening_title    = job_opening&.title || "General applications"
+  def studio_name      = team&.name
+
+  # "Creative Photographer (Lekki Studio)"; nil for a general application.
+  def opening_title_with_studio
+    return nil unless job_opening
+    studio_name ? "#{job_opening.title} (#{studio_name})" : job_opening.title
+  end
   def source_label     = SOURCES[source]
   def rejection_reason_label = REJECTION_REASONS[rejection_reason]
 
@@ -192,5 +202,11 @@ class JobApplication < ApplicationRecord
   def belongs_to_same_company
     errors.add(:candidate, "must belong to the company") if candidate && candidate.company_id != company_id
     errors.add(:job_opening, "must belong to the company") if job_opening && job_opening.company_id != company_id
+    errors.add(:team, "must belong to the company") if team && team.company_id != company_id
+  end
+
+  def team_offered_by_opening
+    return unless job_opening
+    errors.add(:team, "isn't one of the studios for this role") unless job_opening.offers_team?(team)
   end
 end

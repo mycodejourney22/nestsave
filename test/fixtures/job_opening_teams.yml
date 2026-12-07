@@ -1,0 +1,6 @@
+<% { prod_designer: :production, design_editor: :design, draft_role: :production, closed_role: :production,
+     expired_role: :production, b_role: :b_team }.each do |opening, team| %>
+<%= opening %>_<%= team %>:
+  job_opening: <%= opening %>
+  team: <%= team %>
+<% end %>

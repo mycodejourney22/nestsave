@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_07_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -306,6 +306,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
     t.datetime "deleted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "team_id"
     t.index ["candidate_id"], name: "index_job_applications_on_candidate_id"
     t.index ["company_id", "stage"], name: "index_job_applications_on_company_id_and_stage"
     t.index ["company_id"], name: "index_job_applications_on_company_id"
@@ -313,12 +314,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
     t.index ["employee_profile_id"], name: "index_job_applications_on_employee_profile_id"
     t.index ["job_opening_id", "candidate_id"], name: "index_job_applications_on_opening_and_candidate", unique: true, where: "((job_opening_id IS NOT NULL) AND (deleted_at IS NULL))"
     t.index ["job_opening_id"], name: "index_job_applications_on_job_opening_id"
+    t.index ["team_id"], name: "index_job_applications_on_team_id"
     t.check_constraint "rating IS NULL OR rating >= 1 AND rating <= 5", name: "job_applications_rating_range"
+  end
+
+  create_table "job_opening_teams", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "job_opening_id", null: false
+    t.uuid "team_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["job_opening_id", "team_id"], name: "index_job_opening_teams_on_job_opening_id_and_team_id", unique: true
+    t.index ["team_id"], name: "index_job_opening_teams_on_team_id"
   end
 
   create_table "job_openings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "company_id", null: false
-    t.uuid "team_id"
     t.uuid "department_id"
     t.uuid "hiring_need_id"
     t.uuid "hiring_manager_id"
@@ -348,13 +358,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
     t.datetime "deleted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "all_teams", default: false, null: false
     t.index ["company_id", "slug"], name: "index_job_openings_on_company_and_slug", unique: true, where: "(deleted_at IS NULL)"
     t.index ["company_id", "status"], name: "index_job_openings_on_company_id_and_status"
     t.index ["company_id"], name: "index_job_openings_on_company_id"
     t.index ["deleted_at"], name: "index_job_openings_on_deleted_at"
     t.index ["department_id"], name: "index_job_openings_on_department_id"
     t.index ["hiring_need_id"], name: "index_job_openings_on_hiring_need_id"
-    t.index ["team_id"], name: "index_job_openings_on_team_id"
     t.check_constraint "positions_count >= 1", name: "job_openings_positions_count_positive"
   end
 
@@ -716,11 +726,13 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_100001) do
   add_foreign_key "job_applications", "companies"
   add_foreign_key "job_applications", "employee_profiles"
   add_foreign_key "job_applications", "job_openings"
+  add_foreign_key "job_applications", "teams"
   add_foreign_key "job_applications", "users", column: "added_by"
+  add_foreign_key "job_opening_teams", "job_openings"
+  add_foreign_key "job_opening_teams", "teams"
   add_foreign_key "job_openings", "companies"
   add_foreign_key "job_openings", "departments"
   add_foreign_key "job_openings", "hiring_needs"
-  add_foreign_key "job_openings", "teams"
   add_foreign_key "job_openings", "users", column: "created_by"
   add_foreign_key "job_openings", "users", column: "hiring_manager_id"
   add_foreign_key "job_openings", "users", column: "updated_by"

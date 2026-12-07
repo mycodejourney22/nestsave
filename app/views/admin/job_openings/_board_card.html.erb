@@ -5,6 +5,7 @@
     <div class="min-w-0">
       <%= link_to app.candidate.full_name, admin_job_application_path(slug, app),
             class: "block text-sm font-semibold text-gray-900 hover:text-primary-600 leading-snug" %>
+      <% if app.studio_name %><p class="text-xs font-medium text-gray-700 truncate"><%= app.studio_name %></p><% end %>
       <p class="text-xs text-gray-500 truncate" title="<%= app.source_line %>"><%= app.source_line %></p>
     </div>
   </div>

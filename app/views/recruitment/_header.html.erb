@@ -14,6 +14,7 @@
         </div>
         <p class="text-sm text-gray-600 mt-0.5">
           Applied for <strong class="font-semibold text-gray-900"><%= application.opening_title %></strong>
+          <% if application.studio_name %>at <strong class="font-semibold text-gray-900"><%= application.studio_name %></strong><% end %>
           · <%= application.created_at.strftime("%-d %b %Y") %> · via <%= application.source_line %>
         </p>
         <p class="text-sm text-gray-500 mt-0.5 break-words">

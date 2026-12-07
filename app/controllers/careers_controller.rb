@@ -3,7 +3,7 @@ class CareersController < ApplicationController
   include CareersPublic
 
   def index
-    @openings = @current_company.job_openings.publicly_open.includes(:team).ordered_for_status("open")
+    @openings = @current_company.job_openings.publicly_open.ordered_for_status("open")
   end
 
   def show

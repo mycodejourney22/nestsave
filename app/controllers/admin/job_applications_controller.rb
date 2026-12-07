@@ -14,14 +14,15 @@ module Admin
     def index
       authorize JobApplication.new(company: @current_company)
       @openings = @current_company.job_openings.where.not(status: "draft").order(:title)
+      @teams    = @current_company.teams.order(:name)
       scope = filtered_scope
 
       respond_to do |format|
         format.html do
-          @pagy, @applications = pagy(scope.includes(:candidate, :job_opening).order(created_at: :desc), items: 50)
+          @pagy, @applications = pagy(scope.includes(:candidate, :job_opening, :team).order(created_at: :desc), items: 50)
         end
         format.csv do
-          send_data to_csv(scope.includes(:candidate, :job_opening).order(created_at: :desc)),
+          send_data to_csv(scope.includes(:candidate, :job_opening, :team).order(created_at: :desc)),
                     filename: "applications-#{Date.current}.csv", type: "text/csv"
         end
       end
@@ -140,6 +141,9 @@ module Admin
       @source = JobApplication::SOURCES.key?(params[:source]) ? params[:source] : nil
       scope = scope.where(source: @source) if @source
 
+      @team_id = params[:team_id].presence
+      scope = scope.where(team_id: @team_id) if @team_id
+
       @from = parse_date(params[:from])
       @to   = parse_date(params[:to])
       scope = scope.where("job_applications.created_at >= ?", @from.beginning_of_day) if @from
@@ -165,10 +169,10 @@ module Admin
     # so spreadsheet apps don't run them as formulas.
     def to_csv(scope)
       CSV.generate do |csv|
-        csv << ["Name", "Email", "Phone", "Opening", "Stage", "Source", "Source detail", "Rating",
+        csv << ["Name", "Email", "Phone", "Opening", "Studio", "Stage", "Source", "Source detail", "Rating",
                 "Applied", "Stage changed", "Rejection reason"]
         scope.each do |a|
-          csv << [a.candidate.full_name, a.candidate.email, a.candidate.phone, a.opening_title, a.stage_label,
+          csv << [a.candidate.full_name, a.candidate.email, a.candidate.phone, a.opening_title, a.studio_name, a.stage_label,
                   a.source_label, a.source_detail, a.rating, a.created_at.to_date, a.stage_changed_at.to_date,
                   a.rejection_reason_label].map { |v| csv_safe(v) }
         end

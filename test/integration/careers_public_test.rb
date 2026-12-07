@@ -92,7 +92,7 @@ class CareersPublicTest < ActionDispatch::IntegrationTest
     assert_equal "application/pdf", app.cv.blob.content_type
     assert_equal 1, app.stage_changes.count
     assert_equal %w[hr_a admin_a].map { |u| users(u).id }.sort,
-                 Notification.where(title: "New application: Tolu Adeyemi for Junior designer").pluck(:user_id).sort
+                 Notification.where(title: "New application: Tolu Adeyemi for Junior designer (Production)").pluck(:user_id).sort
   end
 
   test "a general application has no opening" do
@@ -179,8 +179,61 @@ class CareersPublicTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs
     mail = ActionMailer::Base.deliveries.last
     assert_equal ["tolu@example.test"], mail.to
-    assert_includes mail.html_part.body.to_s, "Thanks for applying for Junior designer at Studio A"
+    assert_includes mail.html_part.body.to_s, "Thanks for applying for Junior designer (Production) at Studio A"
     assert_not_includes mail.html_part.body.to_s, "NestSave"
     assert_not_includes mail.text_part.body.to_s, "NestSave"
+  end
+
+  # ── Studios ───────────────────────────────────────────────────
+
+  test "a role at one studio needs no choice and the application gets that studio" do
+    get "/#{@slug}/careers/junior-designer/apply"
+    assert_select "input[name='application[team_id]']", count: 0
+
+    post "/#{@slug}/careers/junior-designer/apply", params: apply_params
+    assert_redirected_to "/#{@slug}/careers/thanks"
+    assert_equal teams(:production), Candidate.find_by_email(@company, "tolu@example.test").job_applications.sole.team
+  end
+
+  test "a role at several studios asks which one, and keeps the choice" do
+    @opening.update!(studio_ids: [teams(:production).id, teams(:design).id])
+    get "/#{@slug}/careers"
+    assert_includes response.body, "Design, Production"
+
+    get "/#{@slug}/careers/junior-designer/apply"
+    assert_select "input[type=radio][name='application[team_id]']", count: 2
+
+    assert_no_difference "JobApplication.count" do
+      post "/#{@slug}/careers/junior-designer/apply", params: apply_params
+    end
+    assert_response :unprocessable_entity
+    assert_includes response.body, "Please choose the studio you&#39;re applying to."
+
+    post "/#{@slug}/careers/junior-designer/apply", params: apply_params(team_id: teams(:design).id)
+    assert_redirected_to "/#{@slug}/careers/thanks"
+    assert_equal teams(:design), Candidate.find_by_email(@company, "tolu@example.test").job_applications.sole.team
+  end
+
+  test "a studio the role isn't offered at, or another company's team, is refused" do
+    @opening.update!(studio_ids: [teams(:production).id, teams(:design).id])
+    other = @company.teams.create!(name: "Not hiring")
+    [other.id, teams(:b_team).id].each do |team_id|
+      assert_no_difference "JobApplication.count" do
+        post "/#{@slug}/careers/junior-designer/apply", params: apply_params(team_id: team_id)
+      end
+      assert_response :unprocessable_entity
+    end
+  end
+
+  test "an all-studios role offers every active studio, including new ones" do
+    @opening.update!(all_teams: true)
+    added = @company.teams.create!(name: "Lekki")
+    @company.teams.create!(name: "Closed studio", active: false)
+    get "/#{@slug}/careers/junior-designer/apply"
+    assert_select "input[type=radio][name='application[team_id]']", count: 3
+    assert_includes response.body, "All studios"
+
+    post "/#{@slug}/careers/junior-designer/apply", params: apply_params(team_id: added.id)
+    assert_redirected_to "/#{@slug}/careers/thanks"
   end
 end

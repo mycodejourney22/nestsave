@@ -19,7 +19,7 @@ class RecruitmentMailer < ApplicationMailer
     @application     = application
     @candidate       = application.candidate
     @company         = application.company
-    @role            = application.job_opening&.title || "a role"
+    @role            = application.opening_title_with_studio || "a role"
     @applicant_email = true
   end
 

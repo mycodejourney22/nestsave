@@ -45,7 +45,7 @@ module Careers
     end
 
     def application_params
-      params.fetch(:application, {}).permit(:first_name, :last_name, :email, :phone, :linkedin_url, :cover_letter)
+      params.fetch(:application, {}).permit(:first_name, :last_name, :email, :phone, :linkedin_url, :cover_letter, :team_id)
     end
   end
 end

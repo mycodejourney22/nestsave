@@ -4,7 +4,7 @@ module Recruitment
   class AddCandidateService
     def self.call(**args) = new(**args).call
 
-    # params: first_name, last_name, email, phone, job_opening_id, stage, source, source_detail, note, consent
+    # params: first_name, last_name, email, phone, job_opening_id, team_id, stage, source, source_detail, note, consent
     def initialize(company:, user:, params:, cv: nil)
       @company = company
       @user    = user
@@ -21,6 +21,8 @@ module Recruitment
         opening = @company.job_openings.where.not(status: "draft").find_by(id: @params[:job_opening_id])
         errors << "Choose a job opening from the list." unless opening
       end
+      team = StudioChoice.resolve(opening, @params[:team_id])
+      errors << "Choose the studio they're applying to." if team.nil? && StudioChoice.required?(opening)
 
       stage = @params[:stage].presence || "new"
       errors << "Choose a starting stage from the list." unless JobApplication::STARTING_STAGES.include?(stage)
@@ -41,11 +43,12 @@ module Recruitment
         if existing
           application = existing
           application.cv.attach(@cv) if @cv.present?
+          application.team = team if team
           application.save!
           application.notes.create!(author: @user, body: "CV added again by HR (#{JobApplication::SOURCES[source]}).")
         else
           application = JobApplication.new(
-            company: @company, candidate: candidate, job_opening: opening,
+            company: @company, candidate: candidate, job_opening: opening, team: team,
             source: source, source_detail: @params[:source_detail].to_s.strip.presence,
             stage: stage, stage_changed_at: Time.current, added_by: @user.id
           )

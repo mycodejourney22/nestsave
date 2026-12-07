@@ -7,7 +7,8 @@ module Recruitment
       company = application.company
       routes  = Rails.application.routes.url_helpers
       link    = routes.admin_job_application_path(company.slug, application)
-      title   = "New application: #{application.candidate.full_name} for #{application.opening_title}"
+      title   = "New application: #{application.candidate.full_name} for " \
+                "#{application.opening_title_with_studio || application.opening_title}"
 
       company.company_memberships.active.where(role: %w[hr_admin super_admin]).includes(:user).each do |m|
         NotificationService.create(user: m.user, company: company, title: title,
