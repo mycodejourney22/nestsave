@@ -1,6 +1,6 @@
 # Access rules (CVs are personal data):
 #   hr_admin / super_admin - every application in their company
-#   team_manager           - read-only, applications for openings in their own team
+#   team_manager           - read-only, applications to their own team (studio)
 #                            that are shortlisted, interviewing, on hold or at offer;
 #                            never general applications; may add notes and feedback
 #   employee               - nothing
@@ -13,8 +13,8 @@ class JobApplicationPolicy < ApplicationPolicy
     if membership.hr_or_above?
       base
     elsif membership.team_manager? && membership.team_id.present?
-      base.joins(:job_opening)
-          .where(job_openings: { team_id: membership.team_id, deleted_at: nil })
+      base.where(team_id: membership.team_id)
+          .joins(:job_opening).where(job_openings: { deleted_at: nil })
           .where(stage: JobApplication::MANAGER_STAGES)
     else
       JobApplication.none
@@ -46,7 +46,7 @@ class JobApplicationPolicy < ApplicationPolicy
     return true if m.hr_or_above?
     m.team_manager? && m.team_id.present? &&
       record.job_opening.present? && !record.job_opening.deleted? &&
-      record.job_opening.team_id == m.team_id &&
+      record.team_id == m.team_id &&
       JobApplication::MANAGER_STAGES.include?(record.stage)
   end
 end

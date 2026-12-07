@@ -16,9 +16,9 @@ module Admin
       @teams   = @current_company.teams.active.order(:name)
 
       base = @current_company.job_openings
-      base = base.where(team_id: @team_id) if @team_id
+      base = base.for_team(@team_id) if @team_id
       @status_counts = base.group(:status).count
-      @openings = base.where(status: @status).includes(:team, :hiring_manager).ordered_for_status(@status).to_a
+      @openings = base.where(status: @status).includes(:hiring_manager, job_opening_teams: :team).ordered_for_status(@status).to_a
       @stage_counts = JobApplication.kept.where(job_opening_id: @openings.map(&:id))
                                     .group(:job_opening_id, :stage).count
       @show_settings = params[:settings].present? || !@current_company.careers_page_enabled?
@@ -137,7 +137,7 @@ module Admin
     end
 
     def set_opening
-      @opening = @current_company.job_openings.includes(:team, :department, :hiring_manager).find(params[:id])
+      @opening = @current_company.job_openings.includes(:department, :hiring_manager).find(params[:id])
     end
 
     def lifecycle(service, notice)
@@ -171,12 +171,13 @@ module Admin
 
     def opening_params
       permitted = %i[
-        title team_id department_id hiring_manager_id employment_type positions_count
+        title department_id hiring_manager_id employment_type positions_count all_teams
         location work_arrangement salary_min salary_max salary_period salary_visible
         summary description responsibilities requirements nice_to_have benefits
         closes_on cover_letter_mode
       ]
       permitted << :hiring_need_id
+      permitted << { studio_ids: [] }
       permitted << :slug unless @opening&.slug_locked?
 
       attrs = params.require(:job_opening).permit(permitted)
@@ -209,6 +210,9 @@ module Admin
 
       filtered = base
       filtered = filtered.where(source: @source) if @source
+      @studios = opening ? opening.available_teams.to_a : []
+      @team_id = @studios.find { |t| t.id == params[:team_id] }&.id
+      filtered = filtered.where(team_id: @team_id) if @team_id
       if @query.present?
         q = "%#{ActiveRecord::Base.sanitize_sql_like(@query.downcase)}%"
         filtered = filtered.joins(:candidate).where(
@@ -217,7 +221,7 @@ module Admin
       end
 
       @columns = JobApplication::ACTIVE_STAGES.index_with { [] }
-      filtered.active_stages.includes(:candidate).order(stage_changed_at: :asc).each do |app|
+      filtered.active_stages.includes(:candidate, :team).order(stage_changed_at: :asc).each do |app|
         @columns[app.stage] << app
       end
       @closed_counts = base.closed_stages.group(:stage).count

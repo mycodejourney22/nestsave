@@ -40,4 +40,39 @@ class JobOpeningTest < ActiveSupport::TestCase
     assert_not o.valid?
     assert o.errors[:salary_max].any?
   end
+
+  test "studios: chosen ones, or all; publishing needs at least one" do
+    o = job_openings(:draft_role)
+    o.update!(studio_ids: [])
+    assert_empty o.reload.teams
+    assert_includes o.missing_publish_fields, :teams
+
+    o.update!(studio_ids: [teams(:design).id, teams(:production).id])
+    assert_equal %w[Design Production], o.reload.available_teams.map(&:name)
+    assert_equal "Design, Production", o.studios_label
+
+    o.update!(all_teams: true)
+    assert_empty o.reload.teams, "all studios doesn't keep a list"
+    assert_equal "All studios", o.studios_label
+    assert_not_includes o.missing_publish_fields, :teams
+  end
+
+  test "a failed save doesn't change the studios" do
+    o = job_openings(:prod_designer)
+    assert_not o.update(studio_ids: [teams(:design).id], title: "")
+    assert_equal [teams(:production)], o.reload.teams
+  end
+
+  test "another company's team can't be a studio" do
+    o = job_openings(:draft_role)
+    assert_not o.update(studio_ids: [teams(:b_team).id])
+    assert o.errors[:teams].any?
+  end
+
+  test "for_team includes all-studios openings" do
+    job_openings(:design_editor).update!(all_teams: true)
+    ids = companies(:studio_a).job_openings.for_team(teams(:production).id).pluck(:id)
+    assert_includes ids, job_openings(:prod_designer).id
+    assert_includes ids, job_openings(:design_editor).id
+  end
 end

@@ -222,4 +222,17 @@ class RecruitmentAuthorizationTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match(%r{/rails/active_storage|cloudinary}, response.body)
   end
+
+  test "on a role at several studios a manager sees only applications to their own studio" do
+    opening = job_openings(:prod_designer)
+    opening.update!(all_teams: true)
+    @own.reload.update!(team: teams(:design))
+    sign_in users(:manager_a)
+    get "/#{@slug}/manager/job_applications/#{@own.id}"
+    assert_redirected_to root_path
+
+    @own.update!(team: teams(:production))
+    get "/#{@slug}/manager/job_applications/#{@own.id}"
+    assert_response :success
+  end
 end

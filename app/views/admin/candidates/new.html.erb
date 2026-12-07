@@ -60,10 +60,18 @@
       <hr class="border-gray-100 my-6">
 
       <h2 class="text-base font-semibold text-gray-900 mb-4">Application</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-controller="studio-options">
         <div>
           <%= f.label :job_opening_id, "Job opening", class: label %>
-          <%= f.select :job_opening_id, @openings.map { |o| [o.title, o.id] }, { include_blank: "General application (no specific role)", selected: @form["job_opening_id"] }, class: input %>
+          <%= f.select :job_opening_id,
+                @openings.map { |o| [o.title, o.id, { data: { studios: o.available_teams.map { |t| [t.name, t.id] }.to_json } }] },
+                { include_blank: "General application (no specific role)", selected: @form["job_opening_id"] },
+                class: input, data: { studio_options_target: "opening", action: "change->studio-options#update" } %>
+        </div>
+        <div data-studio-options-target="wrapper" hidden>
+          <%= f.label :team_id, "Studio", class: label %>
+          <%= f.select :team_id, [], { include_blank: "Choose a studio" }, disabled: true, class: input,
+                data: { studio_options_target: "studio", selected: @form["team_id"] } %>
         </div>
         <div>
           <%= f.label :stage, "Starting stage", class: label %>

@@ -13,7 +13,7 @@ module Recruitment
         full_name:       application.candidate.full_name,
         email:           application.candidate.email,
         job_title:       opening&.title,
-        team_id:         opening&.team_id,
+        team_id:         application.team_id,
         department_id:   opening&.department_id,
         employment_type: opening&.employment_type.presence || "full_time"
       )

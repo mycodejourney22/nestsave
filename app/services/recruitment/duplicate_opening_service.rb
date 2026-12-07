@@ -10,6 +10,7 @@ module Recruitment
       copy.created_by = user.id
       copy.updated_by = user.id
       copy.slug       = JobOpening.unique_slug_for(opening.company, copy.title)
+      copy.studio_ids = opening.studio_ids
       copy.save!
       Result.success(copy)
     rescue ActiveRecord::RecordInvalid => e

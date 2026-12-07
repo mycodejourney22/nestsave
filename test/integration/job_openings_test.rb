@@ -12,7 +12,7 @@ class JobOpeningsTest < ActionDispatch::IntegrationTest
   end
 
   def complete_params(overrides = {})
-    { title: "Studio assistant", team_id: teams(:production).id, employment_type: "part_time",
+    { title: "Studio assistant", studio_ids: [teams(:production).id], employment_type: "part_time",
       summary: "Keep the studio running.", description: "About.", responsibilities: "- Tidy",
       requirements: "- Care", closes_on: 20.days.from_now.to_date.to_s }.merge(overrides)
   end
@@ -42,7 +42,7 @@ class JobOpeningsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     opening = @company.job_openings.find_by!(title: "Half done")
     assert opening.draft?, "it is still saved as a draft"
-    %w[Team Summary Description Responsibilities Requirements].each { |f| assert_includes response.body, "#{f} can&#39;t be blank" }
+    %w[Studios Summary Description Responsibilities Requirements].each { |f| assert_includes response.body, "#{f} can&#39;t be blank" }
     assert_includes response.body, "Employment type can&#39;t be blank"
   end
 
@@ -362,5 +362,40 @@ class JobOpeningsTest < ActionDispatch::IntegrationTest
 
     get "/#{@slug}/admin/job_applications/#{app.id}"
     assert_includes response.body, "View employee profile"
+  end
+
+  # ── Studios ──────────────────────────────────────────────────
+
+  test "the form saves ticked studios, all studios, and clears them when none are ticked" do
+    draft = job_openings(:draft_role)
+    get "/#{@slug}/admin/job_openings/#{draft.id}/edit"
+    assert_select "input[type=checkbox][name='job_opening[studio_ids][]'][value='#{teams(:production).id}'][checked]"
+
+    patch "/#{@slug}/admin/job_openings/#{draft.id}",
+          params: { commit: "draft", job_opening: { studio_ids: ["", teams(:production).id, teams(:design).id] } }
+    assert_equal %w[Design Production], draft.reload.teams.order(:name).map(&:name)
+
+    patch "/#{@slug}/admin/job_openings/#{draft.id}", params: { commit: "draft", job_opening: { all_teams: "1", studio_ids: [""] } }
+    assert draft.reload.all_teams?
+
+    patch "/#{@slug}/admin/job_openings/#{draft.id}", params: { commit: "draft", job_opening: { all_teams: "0", studio_ids: [""] } }
+    assert_not draft.reload.all_teams?
+    assert_empty draft.teams
+  end
+
+  test "Add a CV for a role at several studios needs a studio from that role" do
+    opening = job_openings(:prod_designer)
+    opening.update!(studio_ids: [teams(:production).id, teams(:design).id])
+    base = { first_name: "Kemi", last_name: "Ade", email: "kemi@example.test", job_opening_id: opening.id,
+             stage: "new", source: "referral", consent: "1" }
+
+    assert_no_difference "JobApplication.count" do
+      post "/#{@slug}/admin/candidates", params: { candidate: base }
+    end
+    assert_includes response.body, "Choose the studio they&#39;re applying to."
+
+    post "/#{@slug}/admin/candidates", params: { candidate: base.merge(team_id: teams(:design).id) }
+    app = Candidate.find_by_email(@company, "kemi@example.test").job_applications.sole
+    assert_equal teams(:design), app.team
   end
 end

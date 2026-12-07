@@ -3,7 +3,6 @@
 # plain text: lines starting with "- " render as bullets (RecruitmentHelper#format_job_text).
 class JobOpening < ApplicationRecord
   belongs_to :company
-  belongs_to :team,           optional: true
   belongs_to :department,     optional: true
   belongs_to :hiring_need,    optional: true
   belongs_to :hiring_manager, class_name: "User", optional: true
@@ -11,6 +10,11 @@ class JobOpening < ApplicationRecord
   belongs_to :updater, class_name: "User", foreign_key: :updated_by, optional: true
 
   has_many :job_applications, -> { kept }
+  has_many :job_opening_teams, dependent: :destroy
+  has_many :teams, through: :job_opening_teams
+
+  # Studios are teams. HR ticks one or more studios, or "All studios" (all_teams),
+  # which also covers studios added later; applicants pick one (JobApplication#team).
 
   SUMMARY_MAX = 280
 
@@ -20,7 +24,7 @@ class JobOpening < ApplicationRecord
   EMPLOYMENT_TYPES  = EmployeeProfile::EMPLOYMENT_TYPES
 
   # Fields that must be filled in before an opening can be published.
-  PUBLISH_FIELDS = %i[title team employment_type summary description responsibilities requirements].freeze
+  PUBLISH_FIELDS = %i[title teams employment_type summary description responsibilities requirements].freeze
 
   enum :status,            { draft: "draft", open: "open", closed: "closed" }
   enum :work_arrangement,  WORK_ARRANGEMENTS.keys.index_with(&:itself), prefix: :work
@@ -40,12 +44,19 @@ class JobOpening < ApplicationRecord
 
   # Run with save(context: :publish) / valid?(:publish).
   with_options on: :publish do
-    validates :team, :employment_type, :summary, :description, :responsibilities, :requirements, presence: true
+    validate  :studios_chosen
+    validates :employment_type, :summary, :description, :responsibilities, :requirements, presence: true
     validate  :closes_on_in_future
   end
 
   before_validation :normalise_slug
+  after_save :save_studio_ids
   before_validation :generate_slug, if: -> { slug.blank? && title.present? }
+
+  # Openings for a studio: those that list it, plus "All studios" ones.
+  scope :for_team, ->(team_id) {
+    where(all_teams: true).or(where(id: JobOpeningTeam.where(team_id: team_id).select(:job_opening_id)))
+  }
 
   scope :publicly_open, -> { kept.open.where("closes_on IS NULL OR closes_on >= ?", Date.current) }
 
@@ -58,6 +69,10 @@ class JobOpening < ApplicationRecord
     end
   }
 
+  def self.human_attribute_name(attr, options = {})
+    attr.to_s == "teams" ? "Studios" : super
+  end
+
   def self.unique_slug_for(company, base, except_id: nil)
     base = base.to_s.parameterize.presence || "role"
     scope = company.job_openings.kept
@@ -66,6 +81,30 @@ class JobOpening < ApplicationRecord
     n = 1
     candidate = "#{base}-#{n += 1}" while scope.exists?(slug: candidate)
     candidate
+  end
+
+  # Assigned from the form; saved after the opening (so a failed save changes nothing).
+  def studio_ids=(ids)
+    @studio_ids = Array(ids).compact_blank.uniq
+  end
+
+  def studio_ids
+    @studio_ids || job_opening_teams.map(&:team_id)
+  end
+
+  # The studios an applicant can choose from, by name.
+  def available_teams
+    scope = all_teams? ? Team.where(company_id: company_id) : Team.where(id: studio_ids)
+    scope.active.order(:name)
+  end
+
+  def offers_team?(team)
+    team.present? && available_teams.exists?(id: team.id)
+  end
+
+  def studios_label
+    return "All studios" if all_teams?
+    available_teams.map(&:name).join(", ").presence
   end
 
   def published?
@@ -122,10 +161,10 @@ class JobOpening < ApplicationRecord
     closes_on ? "Closes #{closes_on.strftime('%-d %b %Y')}" : "Open until filled"
   end
 
-  # "<team> · <employment type> · <work arrangement>, <location>"
+  # "<studios> · <employment type> · <work arrangement>, <location>"
   def meta_line
     where = [work_arrangement_label, location.presence].compact.join(", ")
-    [team&.name, employment_type_label, where.presence].compact.join(" · ")
+    [studios_label, employment_type_label, where.presence].compact.join(" · ")
   end
 
   def public_meta_line
@@ -142,6 +181,19 @@ class JobOpening < ApplicationRecord
     symbol = company&.currency_symbol.presence || "£"
     precision = amount.to_d.frac.zero? ? 0 : 2
     ActiveSupport::NumberHelper.number_to_currency(amount, unit: symbol, precision: precision, delimiter: ",")
+  end
+
+  def save_studio_ids
+    return if @studio_ids.nil? && !all_teams?
+    wanted = all_teams? ? [] : @studio_ids
+    job_opening_teams.where.not(team_id: wanted).destroy_all
+    (wanted - job_opening_teams.reload.map(&:team_id)).each { |id| job_opening_teams.create!(team_id: id) }
+    job_opening_teams.reset
+    @studio_ids = nil
+  end
+
+  def studios_chosen
+    errors.add(:teams, :blank) unless all_teams? || studio_ids.any?
   end
 
   def normalise_slug
@@ -175,7 +227,9 @@ class JobOpening < ApplicationRecord
 
   def references_belong_to_company
     return unless company_id
-    errors.add(:team, "must belong to the company")        if team && team.company_id != company_id
+    if @studio_ids.present? && Team.kept.where(id: @studio_ids, company_id: company_id).count != @studio_ids.size
+      errors.add(:teams, "must belong to the company")
+    end
     errors.add(:department, "must belong to the company")  if department && department.company_id != company_id
     errors.add(:hiring_need, "must belong to the company") if hiring_need && hiring_need.company_id != company_id
     if hiring_manager_id.present? &&

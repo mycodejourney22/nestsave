@@ -4,11 +4,11 @@ module Recruitment
   class ScheduleInterviewService
     EARLIER_STAGES = %w[new shortlisted].freeze
 
-    # HR users plus the manager(s) of the opening's team.
+    # HR users plus the manager(s) of the studio applied to.
     def self.eligible_interviewers(application)
       company = application.company
       scope = company.company_memberships.active.where(role: %w[hr_admin super_admin])
-      team_id = application.job_opening&.team_id
+      team_id = application.team_id
       if team_id
         scope = scope.or(company.company_memberships.active.where(role: "team_manager", team_id: team_id))
       end

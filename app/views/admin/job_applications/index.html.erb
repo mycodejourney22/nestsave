@@ -15,7 +15,7 @@
 </div>
 
 <%= form_with url: admin_job_applications_path(slug), method: :get,
-      class: "#{RecruitmentHelper::CARD_CLASS} p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end" do %>
+      class: "#{RecruitmentHelper::CARD_CLASS} p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end" do %>
   <div class="lg:col-span-2">
     <%= label_tag :q, "Search", class: "block text-xs font-medium text-gray-500 mb-1" %>
     <%= search_field_tag :q, @query, placeholder: "Name or email", class: "#{input} w-full" %>
@@ -33,6 +33,11 @@
           include_blank: "All openings", class: "#{input} w-full" %>
   </div>
   <div>
+    <%= label_tag :team_id, "Studio", class: "block text-xs font-medium text-gray-500 mb-1" %>
+    <%= select_tag :team_id, options_for_select(@teams.map { |t| [t.name, t.id] }, @team_id),
+          include_blank: "All studios", class: "#{input} w-full" %>
+  </div>
+  <div>
     <%= label_tag :source, "Source", class: "block text-xs font-medium text-gray-500 mb-1" %>
     <%= select_tag :source, options_for_select(JobApplication::SOURCES.map { |k, v| [v, k] }, @source),
           include_blank: "All sources", class: "#{input} w-full" %>
@@ -47,18 +52,19 @@
       <%= date_field_tag :to, @to, class: "#{input} w-full" %>
     </div>
   </div>
-  <div class="lg:col-span-6 flex items-center gap-3">
+  <div class="lg:col-span-7 flex items-center gap-3">
     <%= submit_tag "Filter", name: nil, class: "#{RecruitmentHelper::PRIMARY_BTN} !py-2" %>
     <%= link_to "Clear", admin_job_applications_path(slug), class: "text-sm text-gray-500 hover:text-gray-700" %>
   </div>
 <% end %>
 
 <div class="<%= RecruitmentHelper::CARD_CLASS %> overflow-x-auto">
-  <table class="min-w-[820px] w-full text-sm">
+  <table class="min-w-[920px] w-full text-sm">
     <thead class="bg-gray-50 border-b border-gray-200">
       <tr class="text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
         <th class="px-5 py-3">Candidate</th>
         <th class="px-5 py-3">Opening</th>
+        <th class="px-5 py-3">Studio</th>
         <th class="px-5 py-3">Stage</th>
         <th class="px-5 py-3">Source</th>
         <th class="px-5 py-3">Rating</th>
@@ -67,7 +73,7 @@
     </thead>
     <tbody class="divide-y divide-gray-100">
       <% if @applications.empty? %>
-        <tr><td colspan="6" class="px-5 py-10 text-center text-gray-500">No applications match these filters.</td></tr>
+        <tr><td colspan="7" class="px-5 py-10 text-center text-gray-500">No applications match these filters.</td></tr>
       <% end %>
       <% @applications.each do |app| %>
         <tr>
@@ -76,6 +82,7 @@
             <p class="text-xs text-gray-500"><%= app.candidate.email %></p>
           </td>
           <td class="px-5 py-3 text-gray-700"><%= app.opening_title %></td>
+          <td class="px-5 py-3 text-gray-700"><%= app.studio_name || "—" %></td>
           <td class="px-5 py-3"><%= stage_badge(app.stage) %></td>
           <td class="px-5 py-3 text-gray-700"><%= app.source_line %></td>
           <td class="px-5 py-3 text-gray-700"><%= app.rating ? "#{app.rating} / 5" : "—" %></td>

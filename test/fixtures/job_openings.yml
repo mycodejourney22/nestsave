@@ -2,7 +2,6 @@
 <% full = { summary: "Help our team.", description: "About the role.", responsibilities: "- Do things", requirements: "- Be good" } %>
 prod_designer:
   company: studio_a
-  team: production
   hiring_manager: manager_a
   title: Junior designer
   slug: junior-designer
@@ -20,7 +19,6 @@ prod_designer:
 <% end %>
 design_editor:
   company: studio_a
-  team: design
   title: Video editor
   slug: video-editor
   status: open
@@ -30,13 +28,11 @@ design_editor:
 <% end %>
 draft_role:
   company: studio_a
-  team: production
   title: Draft role
   slug: draft-role
   status: draft
 closed_role:
   company: studio_a
-  team: production
   title: Closed role
   slug: closed-role
   status: closed
@@ -47,7 +43,6 @@ closed_role:
 <% end %>
 expired_role:
   company: studio_a
-  team: production
   title: Expired role
   slug: expired-role
   status: open
@@ -58,7 +53,6 @@ expired_role:
 <% end %>
 b_role:
   company: studio_b
-  team: b_team
   title: Studio B role
   slug: b-role
   status: open
