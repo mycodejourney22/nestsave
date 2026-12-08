@@ -34,17 +34,11 @@ class Document < ApplicationRecord
   end
 
   def file_url
-    return nil unless file.attached?
-    blob = file.blob
-    public_id = "#{Rails.env}/#{blob.key}.#{blob.filename.extension}"
-    Cloudinary::Utils.cloudinary_url(public_id, resource_type: "image", secure: true)
+    cloudinary_url
   end
 
   def download_url
-    return nil unless file.attached?
-    blob = file.blob
-    public_id = "#{Rails.env}/#{blob.key}.#{blob.filename.extension}"
-    Cloudinary::Utils.cloudinary_url(public_id, resource_type: "image", secure: true, flags: "attachment")
+    cloudinary_url(download: true)
   end
 
   def file_size_display
@@ -53,5 +47,27 @@ class Document < ApplicationRecord
     size > 1.megabyte ?
       "#{"%.1f" % (size / 1.megabyte.to_f)} MB" :
       "#{(size / 1.kilobyte).round} KB"
+  end
+
+  private
+
+  # Cloudinary keeps PDFs and pictures as "image" files and Word documents
+  # (and anything else) as "raw" ones; asking for the wrong type is a 404.
+  def cloudinary_url(download: false)
+    return nil unless file.attached?
+    blob = file.blob
+    public_id = "#{Rails.env}/#{blob.key}.#{blob.filename.extension}"
+    if cloudinary_image?(blob.content_type)
+      options = { resource_type: "image", secure: true }
+      options[:flags] = "attachment" if download
+      Cloudinary::Utils.cloudinary_url(public_id, **options)
+    else
+      # Raw files can't take flags; browsers download them anyway.
+      Cloudinary::Utils.cloudinary_url(public_id, resource_type: "raw", secure: true)
+    end
+  end
+
+  def cloudinary_image?(content_type)
+    content_type.to_s.start_with?("image/") || content_type == "application/pdf"
   end
 end
