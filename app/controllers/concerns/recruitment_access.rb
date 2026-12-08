@@ -18,9 +18,19 @@ module RecruitmentAccess
     raise ActiveRecord::RecordNotFound unless attachment.attached?
 
     disposition = inline && attachment.blob.content_type == "application/pdf" ? "inline" : "attachment"
+    data = attachment.download.to_s
+    # Storage answered with an error page or nothing: don't hand out a broken file.
+    if data.bytesize != attachment.blob.byte_size
+      Rails.logger.error("[recruitment] #{attachment.blob.key}: got #{data.bytesize} bytes from storage, " \
+                         "expected #{attachment.blob.byte_size}")
+      return head(:bad_gateway) if inline
+      return redirect_back fallback_location: root_path,
+                           alert: "We couldn't fetch this file from storage. Please try again in a moment."
+    end
+
     response.headers["Cache-Control"]          = "private, no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
-    send_data attachment.download,
+    send_data data,
               filename:    attachment.filename.to_s,
               type:        attachment.blob.content_type,
               disposition: disposition

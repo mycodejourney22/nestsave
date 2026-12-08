@@ -235,4 +235,16 @@ class RecruitmentAuthorizationTest < ActionDispatch::IntegrationTest
     get "/#{@slug}/manager/job_applications/#{@own.id}"
     assert_response :success
   end
+
+  test "a CV that storage returns empty is refused, not sent as a 0-byte file" do
+    sign_in users(:hr_a)
+    blob = @own.cv.blob
+    File.write(blob.service.path_for(blob.key), "") # storage hands back nothing
+    get "/#{@slug}/admin/job_applications/#{@own.id}/cv", headers: { "HTTP_REFERER" => "/#{@slug}/admin/job_applications/#{@own.id}" }
+    assert_redirected_to "/#{@slug}/admin/job_applications/#{@own.id}"
+    assert_match(/couldn't fetch this file/, flash[:alert])
+
+    get "/#{@slug}/admin/job_applications/#{@own.id}/cv", params: { disposition: "inline" }
+    assert_response :bad_gateway
+  end
 end
