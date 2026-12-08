@@ -26,19 +26,30 @@ module Recruitment
         return Result.failure("The employee profile belongs to another company.")
       end
 
+      cv_data = nil
+      cv_missing = false
+      if application.cv.attached?
+        cv_data = application.cv.blob.download.to_s
+        if cv_data.bytesize != application.cv.blob.byte_size
+          cv_data = nil
+          cv_missing = true
+        end
+      end
+
       ActiveRecord::Base.transaction do
         application.update!(employee_profile: profile)
 
-        if application.cv.attached?
+        if cv_data
           # A new blob (not shared), so purging the candidate later can't remove the employee's copy.
           blob = application.cv.blob
           doc = profile.documents.build(title: "CV", category: "other", uploaded_by: user.id,
                                         notes: "Copied from the job application")
-          doc.file.attach(io: StringIO.new(blob.download), filename: blob.filename.to_s,
+          doc.file.attach(io: StringIO.new(cv_data), filename: blob.filename.to_s,
                           content_type: blob.content_type)
           doc.save!
         end
       end
+      return Result.failure("We couldn't fetch the CV from storage, so it wasn't copied. Please upload it to their profile.") if cv_missing
       Result.success(application)
     rescue ActiveRecord::RecordInvalid => e
       Result.failure(e.record.errors.full_messages.to_sentence)

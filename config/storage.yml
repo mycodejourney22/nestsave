@@ -9,7 +9,9 @@ local:
 cloudinary:
   service: Cloudinary
   folder: <%= Rails.env %>
-  resource_type: "auto"
+  # No resource_type here: the service picks image/raw/video per file. A fixed
+  # "auto" also ended up in download URLs, which Cloudinary rejects (400), so
+  # every CV downloaded as 0 bytes.
 
 # Use bin/rails credentials:edit to set the AWS secrets (as aws:access_key_id|secret_access_key)
 # amazon:
