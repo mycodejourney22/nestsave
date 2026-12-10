@@ -1,0 +1,6 @@
+<%# Manager: write a probation review. Confidential: never shown to the employee. %>
+<%= render "probation_reviews/form",
+      review: @review, editable: @editable, earlier_reviews: @earlier_reviews,
+      update_url: manager_probation_review_path(@current_company.slug, @review),
+      submit_url: submit_manager_probation_review_path(@current_company.slug, @review),
+      crumbs: [["Probation reviews", manager_probation_reviews_path(@current_company.slug)], [@review.employee_profile.company_membership.display_name, nil]] %>

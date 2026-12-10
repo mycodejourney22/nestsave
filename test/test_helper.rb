@@ -2,6 +2,7 @@ ENV["RAILS_ENV"] ||= "test"
 ENV["MAILER_FROM"] ||= "NestSave <no-reply@example.com>"
 require_relative "../config/environment"
 require "rails/test_help"
+Dir[File.expand_path("support/**/*.rb", __dir__)].sort.each { |f| require f }
 
 module ActiveSupport
   class TestCase

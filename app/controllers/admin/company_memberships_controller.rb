@@ -42,8 +42,9 @@ module Admin
             employment_type:       membership_params[:employment_type],
             employment_start_date: membership_params[:employment_start_date]
           },
-          initial_salary: membership_params[:initial_salary],
-          current_admin:  current_user
+          initial_salary:  membership_params[:initial_salary],
+          current_admin:   current_user,
+          start_probation: membership_params[:start_probation] != "0"
         )
 
         raise ActiveRecord::Rollback, result.error unless result.success?
@@ -144,7 +145,7 @@ module Admin
     def membership_params
       params.require(:company_membership).permit(
         :full_name, :email, :job_title, :department_id, :team_id,
-        :employment_type, :employment_start_date, :initial_salary
+        :employment_type, :employment_start_date, :initial_salary, :start_probation
       )
     end
 

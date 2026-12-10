@@ -1,0 +1,8 @@
+<%# Admin: one probation. Confidential: HR only. %>
+<nav class="text-sm text-gray-400 mb-5">
+  <%= link_to "Probations", admin_probations_path(@current_company.slug), class: "text-primary-600 underline hover:text-primary-700" %>
+  <span class="mx-1">/</span>
+  <span class="text-gray-700"><%= @probation.employee_profile.company_membership.display_name %></span>
+</nav>
+
+<%= render "admin/probations/detail", probation: @probation, managers_by_team: @managers_by_team %>

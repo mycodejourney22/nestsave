@@ -1,0 +1,13 @@
+Probation review submitted
+
+<%= @review.reviewer&.full_name || "The reviewer" %> submitted the <%= @review.title.downcase %> for <%= @review.full_name %>.
+
+Progress: <%= @review.progress_label %>
+Average rating: <%= @review.average_rating %> / 5
+<% if @review.final? && @review.recommendation %>Recommendation: <%= @review.recommendation_label.delete_prefix("Recommends: ").capitalize %>
+<% end %>
+Read the report: <%= @url %>
+
+Probation reviews are confidential. Only HR and the reviewing manager can see them.
+
+The NestSave Team

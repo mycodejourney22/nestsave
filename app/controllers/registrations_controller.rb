@@ -42,8 +42,9 @@ class RegistrationsController < ApplicationController
           employment_type:       "full_time",
           employment_start_date: Date.current
         },
-        initial_salary: nil,
-        current_admin:  @user
+        initial_salary:  nil,
+        current_admin:   @user,
+        start_probation: false # the owner isn't on probation
       )
     end
 

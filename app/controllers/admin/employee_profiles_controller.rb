@@ -44,6 +44,7 @@ module Admin
       @leave_balances   = existing_balances.index_by(&:leave_type_id)
       @leave_requests   = @profile.leave_requests.includes(:leave_type).order(requested_at: :desc)
       load_performance_reviews if @tab == "performance"
+      load_probation if @tab == "probation"
     end
 
     def new_former
@@ -193,6 +194,23 @@ module Admin
                                .where(employee_profile_id: @profile.id)
                                .includes(:review_cycle, :reviewer, :signer, :scores)
                                .chronological.to_a
+    end
+
+    # Confidential: HR only (enforced by require_hr!). HR can't see their own probation.
+    def load_probation
+      @own_profile = @membership.user_id == current_user.id
+      return if @own_profile
+
+      probations = ProbationPolicy.visible_to(@current_membership)
+                     .where(employee_profile_id: @profile.id)
+                     .includes(:extensions, :decider, reviews: [:reviewer, :acknowledger],
+                               employee_profile: [:team, { company_membership: :user }])
+                     .order(created_at: :desc).to_a
+      @probation        = probations.find(&:open?) || probations.first
+      @past_probations  = probations - [@probation].compact
+      @managers_by_team = @current_company.company_memberships.active.team_manager
+                            .where.not(team_id: nil).includes(:user).order(:created_at)
+                            .group_by(&:team_id).transform_values(&:first)
     end
 
     def set_profile

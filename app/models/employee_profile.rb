@@ -13,6 +13,8 @@ class EmployeeProfile < ApplicationRecord
   has_many :leave_requests,       dependent: :destroy
   has_many :rota_entries,         dependent: :destroy
   has_many :performance_reviews,  -> { kept }, dependent: :destroy
+  # Confidential: HR and the reviewing manager only.
+  has_many :probations,           -> { kept }, dependent: :destroy
 
   EMPLOYMENT_TYPES = %w[full_time part_time contractor].freeze
 
@@ -27,6 +29,8 @@ class EmployeeProfile < ApplicationRecord
   validates :employee_number,       presence: true, uniqueness: true
 
   before_validation :generate_employee_number, on: :create
+  # Moves an open probation's dates when nothing has been submitted yet.
+  after_update_commit :reschedule_probation, if: :saved_change_to_employment_start_date?
 
   delegate :user, :company, to: :company_membership, allow_nil: true
   delegate :full_name,      to: :user, allow_nil: true
@@ -47,7 +51,15 @@ class EmployeeProfile < ApplicationRecord
     team_id.nil?
   end
 
+  def open_probation
+    probations.open.order(created_at: :desc).first
+  end
+
   private
+
+  def reschedule_probation
+    Probations::RescheduleService.call(profile: self)
+  end
 
   def generate_employee_number
     self.employee_number ||= "EMP-#{SecureRandom.random_number(9000) + 1000}"
