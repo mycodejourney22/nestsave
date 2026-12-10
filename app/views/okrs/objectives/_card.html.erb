@@ -1,0 +1,74 @@
+<%# Objective card on the OKRs home and person pages. Locals: objective, supporting_count %>
+<% slug = @current_company.slug %>
+<% path = okrs_objective_path(slug, objective) %>
+
+<% if objective.draft? %>
+  <div class="rounded-2xl border border-dashed border-gray-300 bg-white p-5 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= okr_status_badge(objective) %>
+        <span class="text-xs text-gray-500">
+          <%= objective.company? ? "Only super admins can see drafts. HR and managers see it once it's active." : "Only you and the super admin can see drafts." %>
+        </span>
+      </div>
+      <h3 class="mt-2 text-base font-semibold text-gray-900"><%= link_to objective.title, path, class: "hover:text-primary-700" %></h3>
+      <% count = objective.key_results.size %>
+      <p class="text-xs text-gray-500 mt-0.5">
+        <%= pluralize(count, "key result") %><%= " · add at least 1 to activate" if count.zero? %>
+      </p>
+    </div>
+    <% if policy(objective).edit? %>
+      <div class="flex items-center gap-2">
+        <%= link_to "Edit", edit_okrs_objective_path(slug, objective),
+              class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium" %>
+        <% if policy(objective).activate? && count.positive? %>
+          <%= button_to "Activate", activate_okrs_objective_path(slug, objective), method: :patch,
+                class: "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 <%= 'opacity-70' if objective.cancelled? %>">
+    <div class="flex flex-wrap items-start justify-between gap-4 pb-3 border-b border-gray-100">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <%= okr_status_badge(objective) %>
+          <span class="text-xs text-gray-500">
+            <% if objective.company? %>
+              Set by <%= objective.owner_name %> · Super admin
+            <% elsif objective.supported_objective %>
+              Supports: <%= objective.supported_objective.title %>
+            <% elsif objective.supported_objective_removed? %>
+              Supported objective was removed
+            <% else %>
+              Not linked to a company objective
+            <% end %>
+          </span>
+        </div>
+        <h3 class="mt-2 text-base font-semibold text-gray-900 <%= 'line-through' if objective.cancelled? %>"><%= link_to objective.title, path, class: "hover:text-primary-700" %></h3>
+      </div>
+      <div class="w-40 text-right">
+        <p class="text-xl font-semibold text-gray-900"><%= okr_percent(objective.progress) %></p>
+        <div class="mt-1.5"><%= okr_progress_bar(objective.progress) %></div>
+      </div>
+    </div>
+
+    <div class="divide-y divide-gray-100">
+      <% objective.key_results.each do |kr| %>
+        <div class="grid grid-cols-1 sm:grid-cols-[1fr_7rem_6rem] items-center gap-2 sm:gap-4 py-2.5">
+          <p class="text-sm text-gray-900"><%= kr.title %> <span class="text-gray-500">· <%= kr.summary %></span></p>
+          <%= okr_progress_bar(kr.progress, color: okr_bar_color(kr)) %>
+          <%= okr_confidence(kr) %>
+        </div>
+      <% end %>
+    </div>
+
+    <p class="mt-3 text-sm text-gray-500">
+      <% if objective.company? %>
+        <%= pluralize(supporting_count, "supporting objective") %> ·
+      <% end %>
+      <%= link_to "View objective", path, class: "text-primary-600 underline hover:text-primary-700" %>
+    </p>
+  </div>
+<% end %>

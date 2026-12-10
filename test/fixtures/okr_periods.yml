@@ -1,0 +1,12 @@
+a_q1:
+  company: studio_a
+  name: Q1 2027
+  starts_on: 2027-01-01
+  ends_on: 2027-03-31
+  status: open
+b_q1:
+  company: studio_b
+  name: Q1 2027
+  starts_on: 2027-01-01
+  ends_on: 2027-03-31
+  status: open

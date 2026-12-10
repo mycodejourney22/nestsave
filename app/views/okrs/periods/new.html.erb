@@ -1,0 +1,4 @@
+<div class="max-w-xl">
+  <h1 class="text-2xl font-semibold text-gray-900 mb-6">New OKR period</h1>
+  <%= render "okrs/periods/form", url: okrs_periods_path(@current_company.slug), method: :post, submit_label: "Create period" %>
+</div>

@@ -1,0 +1,132 @@
+<%# New / edit objective. Locals: objective, url, method %>
+<% slug  = @current_company.slug %>
+<% input = "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500 bg-white" %>
+<% small = "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-primary-500 focus:ring-primary-500 bg-white" %>
+<%
+  # Rows: what was just submitted (after an error), else the saved key results.
+  submitted = params.dig(:objective, :key_results)
+  rows = if submitted.present?
+           submitted.to_unsafe_h.values.map { |r| r.slice("id", "title", "metric_type", "start_value", "target_value", "unit", "_destroy") }
+         else
+           objective.key_results.reject(&:new_record?).map do |kr|
+             { "id" => kr.id, "title" => kr.title, "metric_type" => kr.metric_type, "start_value" => kr.start_value&.to_s("F")&.delete_suffix(".0"),
+               "target_value" => kr.target_value&.to_s("F")&.delete_suffix(".0"), "unit" => kr.unit }
+           end
+         end
+  filled = rows.reject { |r| r["id"].blank? && r["title"].blank? }
+  spare  = [Objective::MAX_KEY_RESULTS - filled.size, 0].max
+  rows   = filled + Array.new([3, spare].min) { {} }
+  rows  += Array.new(spare - [3, spare].min) { { "hidden" => true } } # more rows for "+ Add key result" with JS
+%>
+
+<%= form_with url: url, method: method, scope: :objective, class: "space-y-6",
+      data: { controller: "key-results", key_results_max_value: Objective::MAX_KEY_RESULTS } do |f| %>
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+    <div>
+      <%= f.label :title, "Objective", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+      <%= f.text_field :title, value: objective.title, maxlength: 140, required: true, class: input,
+            placeholder: objective.company? ? "e.g. Grow repeat business from existing clients" : "e.g. Cut edit turnaround in the Production team" %>
+    </div>
+    <div>
+      <%= f.label :description, "Description (optional)", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+      <%= f.text_area :description, value: objective.description, rows: 2, class: input %>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <%= f.label :okr_period_id, "Period", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+        <%= f.select :okr_period_id, @form_periods.map { |p| [p.label, p.id] }, { selected: objective.okr_period_id }, class: input,
+              data: { key_results_target: "period", action: "change->key-results#filterParents" } %>
+      </div>
+      <% if objective.individual? || (objective.new_record? && !@current_membership.super_admin?) %>
+        <div>
+          <%= f.label :parent_objective_id, "Supports company objective", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+          <%= f.select :parent_objective_id,
+                options_for_select([["None", ""]] + @parent_options.map { |o| ["#{o.title} (#{o.okr_period.name})", o.id, { "data-period" => o.okr_period_id }] },
+                                   objective.parent_objective_id),
+                {}, class: input, data: { key_results_target: "parent" } %>
+          <p class="text-xs text-gray-500 mt-1">Only active company objectives in the same period. Changing the period clears this.</p>
+        </div>
+      <% end %>
+    </div>
+    <% if objective.individual? || !@current_membership.super_admin? %>
+      <% if @owner_objective_count.to_i >= Objective::SOFT_LIMIT_PER_PERSON %>
+        <p class="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+          You already have <%= @owner_objective_count %> objectives this period. Fewer objectives are usually easier to deliver.
+        </p>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+    <div class="flex items-center justify-between mb-1">
+      <h2 class="text-base font-semibold text-gray-900">Key results</h2>
+      <span class="text-xs text-gray-500">1 to <%= Objective::MAX_KEY_RESULTS %>. Empty rows are ignored.</span>
+    </div>
+    <p class="text-sm text-gray-500 mb-4">How you'll know the objective is met. For "reduce" targets, set the target below the start.</p>
+
+    <div class="space-y-4">
+      <% rows.each_with_index do |row, i| %>
+        <% milestone = row["metric_type"] == "milestone" %>
+        <% blank = row["id"].blank? && row["title"].blank? %>
+        <fieldset class="rounded-xl border border-gray-200 p-4 <%= 'hidden' if row['hidden'] %>"
+                  data-key-results-target="row" data-blank="<%= blank %>" data-spare="<%= row['hidden'] ? 'true' : 'false' %>">
+          <legend class="sr-only">Key result <%= i + 1 %></legend>
+          <%= hidden_field_tag "objective[key_results][#{i}][id]", row["id"] if row["id"].present? %>
+          <div class="grid grid-cols-1 md:grid-cols-[1fr_12rem] gap-3">
+            <div>
+              <%= label_tag "kr_title_#{i}", "Key result", class: "block text-xs font-medium text-gray-600 mb-1" %>
+              <%= text_field_tag "objective[key_results][#{i}][title]", row["title"], id: "kr_title_#{i}", maxlength: 140, class: small,
+                    placeholder: "e.g. Repeat bookings per quarter" %>
+            </div>
+            <div>
+              <%= label_tag "kr_type_#{i}", "Measured as", class: "block text-xs font-medium text-gray-600 mb-1" %>
+              <%= select_tag "objective[key_results][#{i}][metric_type]",
+                    options_for_select(KeyResult::METRIC_TYPES.invert.to_a, row["metric_type"].presence || "number"),
+                    id: "kr_type_#{i}", class: small, data: { action: "change->key-results#toggleValues" } %>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3 mt-3 <%= 'hidden' if milestone %>" data-values>
+            <div>
+              <%= label_tag "kr_start_#{i}", "Start", class: "block text-xs font-medium text-gray-600 mb-1" %>
+              <%= text_field_tag "objective[key_results][#{i}][start_value]", row["start_value"], id: "kr_start_#{i}", inputmode: "decimal", class: small %>
+            </div>
+            <div>
+              <%= label_tag "kr_target_#{i}", "Target", class: "block text-xs font-medium text-gray-600 mb-1" %>
+              <%= text_field_tag "objective[key_results][#{i}][target_value]", row["target_value"], id: "kr_target_#{i}", inputmode: "decimal", class: small %>
+            </div>
+            <div>
+              <%= label_tag "kr_unit_#{i}", "Unit (optional)", class: "block text-xs font-medium text-gray-600 mb-1" %>
+              <%= text_field_tag "objective[key_results][#{i}][unit]", row["unit"], id: "kr_unit_#{i}", maxlength: 20, class: small, placeholder: "days, clients, ₦" %>
+            </div>
+          </div>
+          <p class="text-xs text-gray-500 mt-2 <%= 'hidden' unless milestone %>" data-milestone-hint>Done or not done. Checked in by ticking "Done".</p>
+          <label class="mt-3 inline-flex items-center gap-2 text-xs text-gray-500" data-remove-label>
+            <%= check_box_tag "objective[key_results][#{i}][_destroy]", "1", row["_destroy"] == "1", id: "kr_remove_#{i}",
+                  class: "rounded border-gray-300 text-red-600", data: { action: "change->key-results#remove" } %>
+            Remove this key result
+          </label>
+        </fieldset>
+      <% end %>
+    </div>
+
+    <button type="button" class="hidden mt-4 text-sm font-medium text-primary-600 hover:text-primary-700"
+            data-key-results-target="add" data-action="key-results#add">+ Add key result</button>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3">
+    <% if objective.new_record? || objective.draft? %>
+      <%= f.button "Save and activate", type: "submit", name: "activate", value: "1",
+            class: "bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold" %>
+      <%= f.button "Save as draft", type: "submit",
+            class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium shadow-sm" %>
+    <% else %>
+      <%= f.button "Save changes", type: "submit",
+            class: "bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold" %>
+    <% end %>
+    <%= link_to "Cancel", objective.persisted? ? okrs_objective_path(slug, objective) : okrs_root_path(slug),
+          class: "text-sm font-medium text-gray-500 hover:text-gray-700 px-2" %>
+    <% if objective.company? || (objective.new_record? && @current_membership.super_admin?) %>
+      <p class="text-xs text-gray-500 w-full">Activating announces it to every HR admin and team manager. Drafts are visible to super admins only.</p>
+    <% end %>
+  </div>
+<% end %>

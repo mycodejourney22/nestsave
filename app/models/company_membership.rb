@@ -9,6 +9,8 @@ class CompanyMembership < ApplicationRecord
   has_many :salary_advances,     -> { kept }, dependent: :destroy
   has_many :withdrawal_requests, dependent: :destroy
   has_many :transactions,        dependent: :destroy
+  # OKRs: kept when someone leaves or is demoted, so the super admin can still see them.
+  has_many :owned_objectives,    -> { kept }, class_name: "Objective", foreign_key: :owner_membership_id, dependent: :restrict_with_error
 
   ROLES    = %w[employee team_manager hr_admin super_admin].freeze
   STATUSES = %w[active suspended left pending].freeze

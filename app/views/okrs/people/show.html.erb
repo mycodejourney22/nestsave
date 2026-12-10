@@ -1,0 +1,27 @@
+<%# Super admin only: one person's OKRs, read-only. %>
+<% slug = @current_company.slug %>
+<nav class="text-sm text-gray-400 mb-5">
+  <%= link_to "OKRs", okrs_root_path(slug, period_id: @period&.id), class: "text-primary-600 underline hover:text-primary-700" %>
+  <span class="mx-1">/</span>
+  <%= link_to "People", okrs_people_path(slug, period_id: @period&.id), class: "text-primary-600 underline hover:text-primary-700" %>
+  <span class="mx-1">/</span><span class="text-gray-700"><%= @person.display_name %></span>
+</nav>
+
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900"><%= @person.display_name %></h1>
+  <p class="text-sm text-gray-500 mt-1">
+    <%= @period ? "#{@period.name} · " : "" %><%= pluralize(@objectives.size, "objective") %> · read-only
+    <% if @person.left? || @person.deleted? %> · <span class="font-medium">Left</span>
+    <% elsif !Objective::INDIVIDUAL_ROLES.include?(@person.role) %> · <span class="font-medium">No longer a manager</span><% end %>
+  </p>
+</div>
+
+<% if @objectives.empty? %>
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm py-14 text-center text-sm text-gray-500">No objectives this period.</div>
+<% else %>
+  <div class="space-y-4">
+    <% @objectives.each do |objective| %>
+      <%= render "okrs/objectives/card", objective: objective, supporting_count: 0 %>
+    <% end %>
+  </div>
+<% end %>

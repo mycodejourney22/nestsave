@@ -196,6 +196,26 @@ Rails.application.routes.draw do
       end
     end
 
+    # OKRs: super admin, HR and managers only. Never add these to the employee namespace.
+    namespace :okrs do
+      root to: "objectives#index"
+      resources :periods, only: [:index, :new, :create, :edit, :update] do # super admin only
+        member { patch :close }
+      end
+      resources :objectives do
+        member do
+          patch :activate
+          patch :complete
+          patch :cancel
+        end
+        resources :key_results, only: [] do
+          resources :check_ins, only: [:create]
+        end
+      end
+      get "people",                to: "people#index", as: :people # super admin only
+      get "people/:membership_id", to: "people#show",  as: :person
+    end
+
     namespace :manager do
       resources :job_applications, only: [:index, :show] do
         member do

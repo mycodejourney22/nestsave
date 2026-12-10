@@ -1,0 +1,45 @@
+# Company A, Q1 2027. Company objectives are owned by the super admin.
+a_company_active:
+  company: studio_a
+  okr_period: a_q1
+  level: company
+  owner_membership: admin_a
+  title: Deliver every project on time
+  status: active
+  progress: 36.03
+  position: 0
+a_company_draft:
+  company: studio_a
+  okr_period: a_q1
+  level: company
+  owner_membership: admin_a
+  title: Build a team that stays
+  status: draft
+  progress: 0
+  position: 1
+a_hr_individual:
+  company: studio_a
+  okr_period: a_q1
+  level: individual
+  owner_membership: hr_a
+  parent_objective: a_company_active
+  title: Hire two editors before peak season
+  status: active
+  progress: 50
+a_manager_individual:
+  company: studio_a
+  okr_period: a_q1
+  level: individual
+  owner_membership: manager_a
+  parent_objective: a_company_active
+  title: Cut edit turnaround in the Production team
+  status: active
+  progress: 50
+b_company_active:
+  company: studio_b
+  okr_period: b_q1
+  level: company
+  owner_membership: admin_b
+  title: Company B secret objective
+  status: active
+  progress: 0

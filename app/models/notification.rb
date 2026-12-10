@@ -13,6 +13,7 @@ class Notification < ApplicationRecord
     leave_requested leave_approved leave_declined
     payslip_ready
     review_cycle_opened review_submitted review_reopened review_reminder
+    okr_company_objective_activated okr_individual_objective_activated
     probation_review_submitted probation_review_reopened probation_review_reminder
     probation_decision_reminder probation_extended probation_decided probation_cancelled
   ].freeze

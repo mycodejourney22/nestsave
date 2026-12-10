@@ -128,6 +128,9 @@ module Admin
           end
       end
 
+      # OKRs at risk — super admin only
+      add_okr_action(actions) if @current_membership&.super_admin?
+
       # Probations — HR only (confidential): overdue reviews, unread reports, decisions due
       add_probation_actions(actions) if @current_membership&.hr_or_above?
 
@@ -199,6 +202,24 @@ module Admin
     end
 
     private
+
+    def add_okr_action(actions)
+      period = OkrPeriod.default_for(@current_company)
+      return unless period&.open?
+
+      krs = KeyResult.kept.where(confidence: %w[at_risk off_track])
+                     .where(objective_id: Objective.kept.active.where(company_id: @current_company.id, okr_period_id: period.id).select(:id))
+      count = krs.count
+      return if count.zero?
+
+      actions << {
+        type: :okr, priority: :low, record: nil,
+        name: "#{count} key #{'result'.pluralize(count)} at risk or off track this period",
+        description: "Objectives & key results", sub: period.name,
+        time: krs.maximum(:updated_at), approvable: false,
+        action_label: "View", action_path: okrs_root_path(@current_company.slug, period_id: period.id)
+      }
+    end
 
     def add_probation_actions(actions)
       today = Date.current
