@@ -13,6 +13,7 @@ class Notification < ApplicationRecord
     leave_requested leave_approved leave_declined
     payslip_ready
     review_cycle_opened review_submitted review_reopened review_reminder
+    okr_company_objective_activated okr_individual_objective_activated
   ].freeze
 
   enum :channel, { email: "email", in_app: "in_app" }

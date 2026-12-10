@@ -128,6 +128,9 @@ module Admin
           end
       end
 
+      # OKRs at risk — super admin only
+      add_okr_action(actions) if @current_membership&.super_admin?
+
       # New job applications to review — HR only (CVs are personal data)
       if @current_membership&.hr_or_above?
         new_apps = JobApplication.kept.where(company_id: @current_company.id, stage: "new")
@@ -196,6 +199,24 @@ module Admin
     end
 
     private
+
+    def add_okr_action(actions)
+      period = OkrPeriod.default_for(@current_company)
+      return unless period&.open?
+
+      krs = KeyResult.kept.where(confidence: %w[at_risk off_track])
+                     .where(objective_id: Objective.kept.active.where(company_id: @current_company.id, okr_period_id: period.id).select(:id))
+      count = krs.count
+      return if count.zero?
+
+      actions << {
+        type: :okr, priority: :low, record: nil,
+        name: "#{count} key #{'result'.pluralize(count)} at risk or off track this period",
+        description: "Objectives & key results", sub: period.name,
+        time: krs.maximum(:updated_at), approvable: false,
+        action_label: "View", action_path: okrs_root_path(@current_company.slug, period_id: period.id)
+      }
+    end
 
     def priority_order(p)
       { high: 0, medium: 1, low: 2 }[p] || 3

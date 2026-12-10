@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_07_100001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -368,6 +368,42 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_07_100001) do
     t.check_constraint "positions_count >= 1", name: "job_openings_positions_count_positive"
   end
 
+  create_table "key_result_check_ins", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "key_result_id", null: false
+    t.uuid "company_id", null: false
+    t.uuid "membership_id", null: false
+    t.decimal "previous_value", precision: 14, scale: 2
+    t.decimal "value", precision: 14, scale: 2
+    t.boolean "completed"
+    t.string "confidence", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.index ["company_id"], name: "index_key_result_check_ins_on_company_id"
+    t.index ["key_result_id", "created_at"], name: "index_key_result_check_ins_on_key_result_id_and_created_at"
+    t.index ["key_result_id"], name: "index_key_result_check_ins_on_key_result_id"
+    t.index ["membership_id"], name: "index_key_result_check_ins_on_membership_id"
+  end
+
+  create_table "key_results", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "objective_id", null: false
+    t.uuid "company_id", null: false
+    t.string "title", null: false
+    t.string "metric_type", default: "number", null: false
+    t.decimal "start_value", precision: 14, scale: 2
+    t.decimal "target_value", precision: 14, scale: 2
+    t.decimal "current_value", precision: 14, scale: 2
+    t.string "unit"
+    t.boolean "completed", default: false, null: false
+    t.string "confidence", default: "on_track", null: false
+    t.decimal "progress", precision: 5, scale: 2, default: "0.0", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id"], name: "index_key_results_on_company_id"
+    t.index ["objective_id"], name: "index_key_results_on_objective_id"
+  end
+
   create_table "leave_balances", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "employee_profile_id", null: false
     t.uuid "leave_type_id", null: false
@@ -445,6 +481,46 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_07_100001) do
     t.index ["sent"], name: "index_notifications_on_sent"
     t.index ["user_id", "read"], name: "index_notifications_on_user_id_and_read"
     t.index ["user_id"], name: "index_notifications_on_user_id"
+  end
+
+  create_table "objectives", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "okr_period_id", null: false
+    t.string "level", null: false
+    t.uuid "owner_membership_id", null: false
+    t.uuid "parent_objective_id"
+    t.string "title", null: false
+    t.text "description"
+    t.string "status", default: "draft", null: false
+    t.decimal "progress", precision: 5, scale: 2, default: "0.0", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "completed_at"
+    t.uuid "created_by"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "okr_period_id", "level", "status"], name: "idx_on_company_id_okr_period_id_level_status_47dadd3337"
+    t.index ["company_id"], name: "index_objectives_on_company_id"
+    t.index ["okr_period_id"], name: "index_objectives_on_okr_period_id"
+    t.index ["owner_membership_id", "okr_period_id"], name: "index_objectives_on_owner_membership_id_and_okr_period_id"
+    t.index ["owner_membership_id"], name: "index_objectives_on_owner_membership_id"
+    t.index ["parent_objective_id"], name: "index_objectives_on_parent_objective_id"
+  end
+
+  create_table "okr_periods", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.string "name", null: false
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.string "status", default: "open", null: false
+    t.datetime "closed_at"
+    t.uuid "created_by"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "name"], name: "index_okr_periods_on_company_id_and_name", unique: true, where: "(deleted_at IS NULL)"
+    t.index ["company_id"], name: "index_okr_periods_on_company_id"
+    t.check_constraint "ends_on > starts_on", name: "okr_periods_ends_after_start"
   end
 
   create_table "payroll_entries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -736,6 +812,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_07_100001) do
   add_foreign_key "job_openings", "users", column: "created_by"
   add_foreign_key "job_openings", "users", column: "hiring_manager_id"
   add_foreign_key "job_openings", "users", column: "updated_by"
+  add_foreign_key "key_result_check_ins", "companies"
+  add_foreign_key "key_result_check_ins", "company_memberships", column: "membership_id"
+  add_foreign_key "key_result_check_ins", "key_results"
+  add_foreign_key "key_results", "companies"
+  add_foreign_key "key_results", "objectives"
   add_foreign_key "leave_balances", "employee_profiles"
   add_foreign_key "leave_balances", "leave_types"
   add_foreign_key "leave_balances", "users", column: "overridden_by"
@@ -747,6 +828,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_07_100001) do
   add_foreign_key "leave_types", "companies"
   add_foreign_key "notifications", "companies"
   add_foreign_key "notifications", "users"
+  add_foreign_key "objectives", "companies"
+  add_foreign_key "objectives", "company_memberships", column: "owner_membership_id"
+  add_foreign_key "objectives", "objectives", column: "parent_objective_id", on_delete: :nullify
+  add_foreign_key "objectives", "okr_periods"
+  add_foreign_key "okr_periods", "companies"
   add_foreign_key "payroll_entries", "employee_profiles"
   add_foreign_key "payroll_entries", "payroll_runs"
   add_foreign_key "payroll_items", "payroll_entries"

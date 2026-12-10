@@ -1,0 +1,4 @@
+<div class="max-w-xl">
+  <h1 class="text-2xl font-semibold text-gray-900 mb-6">Edit <%= @okr_period.name_was %></h1>
+  <%= render "okrs/periods/form", url: okrs_period_path(@current_company.slug, @okr_period), method: :patch, submit_label: "Save" %>
+</div>

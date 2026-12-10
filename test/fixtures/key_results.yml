@@ -1,0 +1,62 @@
+a_on_time:
+  objective: a_company_active
+  company: studio_a
+  title: On-time delivery rate
+  metric_type: percentage
+  start_value: 78
+  target_value: 95
+  current_value: 86
+  confidence: on_track
+  progress: 47.06
+  position: 0
+a_turnaround:
+  objective: a_company_active
+  company: studio_a
+  title: Average edit turnaround
+  metric_type: number
+  start_value: 10
+  target_value: 6
+  current_value: 9
+  unit: days
+  confidence: off_track
+  progress: 25
+  position: 1
+a_retention:
+  objective: a_company_draft
+  company: studio_a
+  title: Staff still here after a year
+  metric_type: percentage
+  start_value: 70
+  target_value: 90
+  current_value: 70
+  confidence: on_track
+  progress: 0
+a_editors_hired:
+  objective: a_hr_individual
+  company: studio_a
+  title: Editors hired
+  metric_type: number
+  start_value: 0
+  target_value: 2
+  current_value: 1
+  confidence: at_risk
+  progress: 50
+a_manager_turnaround:
+  objective: a_manager_individual
+  company: studio_a
+  title: Average edit turnaround in Production
+  metric_type: number
+  start_value: 10
+  target_value: 6
+  current_value: 8
+  unit: days
+  confidence: on_track
+  progress: 50
+b_kr:
+  objective: b_company_active
+  company: studio_b
+  title: Company B secret key result
+  metric_type: milestone
+  completed: false
+  confidence: on_track
+  progress: 0

@@ -1,0 +1,63 @@
+<%# Super admin only: every HR admin's and manager's OKRs for the period. %>
+<% slug = @current_company.slug %>
+<% input = "rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-primary-500 focus:ring-primary-500 bg-white" %>
+
+<div class="mb-5">
+  <h1 class="text-2xl font-semibold text-gray-900">Objectives &amp; key results</h1>
+  <p class="text-gray-500 text-sm mt-1">Every HR admin's and team manager's own OKRs. Read-only: only their owners can change them.</p>
+</div>
+
+<% if @period %>
+  <div class="flex flex-wrap items-center gap-3 mb-5">
+    <%= form_with url: okrs_people_path(slug), method: :get, class: "flex items-center gap-2" do |f| %>
+      <label for="period_id" class="text-sm text-gray-500">Period</label>
+      <%= select_tag :period_id, options_for_select(@periods.map { |p| [p.label, p.id] }, @period.id), class: input %>
+      <%= f.submit "Show", name: nil, class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-3 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+    <% end %>
+  </div>
+<% end %>
+
+<div class="border-b border-gray-200 mb-6">
+  <nav class="flex gap-0 -mb-px">
+    <%= link_to "Company", okrs_root_path(slug, period_id: @period&.id), class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300" %>
+    <span class="whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 border-primary-500 text-primary-600">People · <%= @people.count { |p| p[:membership].active? && Objective::INDIVIDUAL_ROLES.include?(p[:membership].role) } %></span>
+  </nav>
+</div>
+
+<div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+  <% if @people.empty? %>
+    <p class="py-14 text-center text-sm text-gray-500">No HR admins or team managers yet.</p>
+  <% else %>
+    <table class="min-w-full">
+      <thead>
+        <tr class="bg-gray-50/70 border-b border-gray-100">
+          <% ["Person", "Role", "Objectives", "Average progress", "Key results at risk or off track"].each do |h| %>
+            <th class="text-left px-5 py-3.5 text-xs font-semibold text-gray-500"><%= h %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @people.each do |row| %>
+          <% m = row[:membership] %>
+          <% note = !m.active? ? (m.left? || m.deleted? ? "Left" : "Suspended") : (Objective::INDIVIDUAL_ROLES.include?(m.role) ? nil : "No longer a manager") %>
+          <tr>
+            <td class="px-5 py-3.5">
+              <%= link_to m.display_name, okrs_person_path(slug, m.id, period_id: @period&.id), class: "text-sm font-semibold text-primary-700 hover:text-primary-800" %>
+              <% if note %><span class="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600"><%= note %></span><% end %>
+            </td>
+            <td class="px-5 py-3.5 text-sm text-gray-600"><%= m.hr_admin? ? "HR admin" : [m.team&.name, "team manager"].compact.join(" ").presence %><%= " (#{m.role.humanize.downcase})" unless Objective::INDIVIDUAL_ROLES.include?(m.role) %></td>
+            <td class="px-5 py-3.5 text-sm text-gray-900"><%= row[:count] %></td>
+            <td class="px-5 py-3.5 w-48">
+              <% if row[:progress] %>
+                <div class="flex items-center gap-3"><div class="flex-1"><%= okr_progress_bar(row[:progress]) %></div><span class="text-sm text-gray-900"><%= row[:progress] %>%</span></div>
+              <% else %>
+                <span class="text-sm text-gray-400">—</span>
+              <% end %>
+            </td>
+            <td class="px-5 py-3.5 text-sm <%= row[:at_risk].positive? ? 'text-amber-700 font-medium' : 'text-gray-500' %>"><%= row[:at_risk] %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>

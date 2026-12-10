@@ -1,0 +1,137 @@
+<%# OKRs home. Super admin, HR and managers only; never shown to employees. %>
+<% card  = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<% slug  = @current_company.slug %>
+<% input = "rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-primary-500 focus:ring-primary-500 bg-white" %>
+<% super_admin = @current_membership.super_admin? %>
+<% can_create  = policy(Objective.new(company: @current_company)).create? && @period&.open? %>
+
+<div class="mb-5">
+  <h1 class="text-2xl font-semibold text-gray-900">Objectives &amp; key results</h1>
+  <p class="text-gray-500 text-sm mt-1">
+    <% if super_admin %>
+      Set the company's goals for the quarter. HR and managers link their own OKRs to them.
+    <% else %>
+      Your company's goals for the period, and your own OKRs that support them.
+    <% end %>
+  </p>
+</div>
+
+<% if @period.nil? %>
+  <div class="<%= card %> flex flex-col items-center justify-center py-16 text-center px-8">
+    <% if policy(OkrPeriod.new(company: @current_company)).create? %>
+      <p class="text-sm font-semibold text-gray-900 mb-1">Create your first period</p>
+      <p class="text-xs text-gray-500 mb-4">OKRs are set for a period, usually a quarter.</p>
+      <div class="flex gap-2">
+        <%= link_to "Next quarter", new_okrs_period_path(slug, preset: "quarter"), class: "bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl" %>
+        <%= link_to "Full year", new_okrs_period_path(slug, preset: "year"), class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 text-sm font-medium px-4 py-2.5 rounded-xl" %>
+      </div>
+    <% else %>
+      <p class="text-sm font-semibold text-gray-900 mb-1">Your company hasn't set OKRs yet.</p>
+      <p class="text-xs text-gray-500">They'll appear here once a period is set up.</p>
+    <% end %>
+  </div>
+<% else %>
+  <%# Period picker and actions %>
+  <div class="flex flex-wrap items-center gap-3 mb-5">
+    <%= form_with url: okrs_root_path(slug), method: :get, class: "flex items-center gap-2" do |f| %>
+      <%= hidden_field_tag :tab, @tab %>
+      <label for="period_id" class="text-sm text-gray-500">Period</label>
+      <%= select_tag :period_id, options_for_select(@periods.map { |p| ["#{p.label}#{' · closed' if p.closed?}", p.id] }, @period.id), class: input %>
+      <%= f.submit "Show", name: nil, class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-3 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+    <% end %>
+    <% if can_create %>
+      <%= link_to (super_admin ? "+ New company objective" : "+ New objective"), new_okrs_objective_path(slug, period_id: @period.id),
+            class: "bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl" %>
+    <% end %>
+    <% if policy(OkrPeriod.new(company: @current_company)).create? %>
+      <%= link_to "Manage periods", okrs_periods_path(slug), class: "text-sm font-medium text-primary-600 hover:text-primary-700" %>
+    <% end %>
+  </div>
+
+  <% if okr_preview? %>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 mb-5 text-sm text-amber-800">
+      OKRs are view-only while you preview another role.
+    </div>
+  <% end %>
+  <% if @period.closed? %>
+    <div class="rounded-2xl border border-gray-200 bg-gray-50 px-5 py-3 mb-5 text-sm text-gray-600">
+      <%= @period.name %> is closed. Its OKRs keep their final progress and can't be changed.
+    </div>
+  <% end %>
+
+  <%# Tabs %>
+  <div class="border-b border-gray-200 mb-6">
+    <nav class="flex gap-0 -mb-px overflow-x-auto">
+      <% tabs = [["company", "Company", okrs_root_path(slug, period_id: @period.id, tab: "company")]] %>
+      <% tabs << ["mine", "My OKRs", okrs_root_path(slug, period_id: @period.id, tab: "mine")] unless super_admin %>
+      <% tabs << ["people", "People · #{@stats[:people_total]}", okrs_people_path(slug, period_id: @period.id)] if policy(Objective.new(company: @current_company)).people? %>
+      <% tabs.each do |key, label, url| %>
+        <%= link_to label, url,
+              class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors #{@tab == key ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}" %>
+      <% end %>
+    </nav>
+  </div>
+
+  <% if @tab == "company" %>
+    <%# Stat cards: super admin only %>
+    <% if @stats %>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="<%= card %> p-5">
+          <p class="text-sm text-gray-500">Company progress</p>
+          <p class="mt-2 text-2xl font-semibold text-gray-900"><%= @stats[:company_progress] %>%</p>
+          <div class="mt-3"><%= okr_progress_bar(@stats[:company_progress]) %></div>
+        </div>
+        <div class="<%= card %> p-5">
+          <p class="text-sm text-gray-500">People with active OKRs</p>
+          <p class="mt-2"><span class="text-2xl font-semibold text-gray-900"><%= @stats[:people_with_okrs] %></span><span class="text-gray-400"> of <%= @stats[:people_total] %></span></p>
+          <p class="mt-2 text-sm text-gray-500"><%= okr_people_breakdown(@stats[:hr_count], @stats[:manager_count]) %></p>
+        </div>
+        <div class="<%= card %> p-5">
+          <p class="text-sm text-gray-500">Key results at risk</p>
+          <p class="mt-2 text-2xl font-semibold <%= @stats[:at_risk].positive? ? 'text-amber-700' : 'text-gray-900' %>"><%= @stats[:at_risk] %></p>
+          <p class="mt-2 text-sm text-gray-500">Across company and individual</p>
+        </div>
+        <div class="<%= card %> p-5">
+          <p class="text-sm text-gray-500">Off track</p>
+          <p class="mt-2 text-2xl font-semibold <%= @stats[:off_track].positive? ? 'text-red-700' : 'text-gray-900' %>"><%= @stats[:off_track] %></p>
+          <p class="mt-2 text-sm text-gray-500"><%= @stats[:last_off_check_in] ? "Last check-in #{okr_days_ago(@stats[:last_off_check_in])}" : "No check-ins yet" %></p>
+        </div>
+      </div>
+    <% end %>
+
+    <% if @company_objectives.empty? %>
+      <div class="<%= card %> py-14 text-center text-sm text-gray-500">
+        <%= super_admin ? "No company objectives for #{@period.name} yet." : "Your company hasn't set objectives for #{@period.name} yet." %>
+      </div>
+    <% else %>
+      <div class="space-y-4">
+        <% @company_objectives.each do |objective| %>
+          <%= render "okrs/objectives/card", objective: objective, supporting_count: @supporting_counts[objective.id].to_i %>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <% if @my_objectives.empty? %>
+      <div class="<%= card %> flex flex-col items-center justify-center py-14 text-center px-8">
+        <p class="text-sm font-semibold text-gray-900 mb-1">No objectives for <%= @period.name %> yet</p>
+        <p class="text-xs text-gray-500 mb-4">Set a few objectives of your own and link them to the company objective they support.</p>
+        <% if can_create %>
+          <%= link_to "+ New objective", new_okrs_objective_path(slug, period_id: @period.id),
+                class: "bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl" %>
+        <% end %>
+      </div>
+    <% else %>
+      <% if @my_objectives.count { |o| !o.cancelled? } > Objective::SOFT_LIMIT_PER_PERSON %>
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 mb-4 text-sm text-amber-800">
+          You have more than <%= Objective::SOFT_LIMIT_PER_PERSON %> objectives this period. Fewer objectives are usually easier to deliver.
+        </div>
+      <% end %>
+      <div class="space-y-4">
+        <% @my_objectives.each do |objective| %>
+          <%= render "okrs/objectives/card", objective: objective, supporting_count: 0 %>
+        <% end %>
+      </div>
+    <% end %>
+    <p class="text-xs text-gray-500 mt-4">Only you and the super admin can see your OKRs.</p>
+  <% end %>
+<% end %>
