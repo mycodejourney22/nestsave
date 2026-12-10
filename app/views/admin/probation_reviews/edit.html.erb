@@ -1,0 +1,8 @@
+<%# Admin: HR writes a probation review (no team manager, or the new starter is a manager or HR). %>
+<%= render "probation_reviews/form",
+      review: @review, editable: @editable, earlier_reviews: @earlier_reviews,
+      update_url: admin_probation_review_path(@current_company.slug, @review),
+      submit_url: submit_admin_probation_review_path(@current_company.slug, @review),
+      crumbs: [["Probations", admin_probations_path(@current_company.slug)],
+               [@review.employee_profile.company_membership.display_name, admin_probation_path(@current_company.slug, @review.probation_id)],
+               [@review.title, nil]] %>

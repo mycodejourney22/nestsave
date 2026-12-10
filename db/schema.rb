@@ -606,6 +606,88 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
     t.index ["review_cycle_id"], name: "index_performance_reviews_on_review_cycle_id"
   end
 
+  create_table "probation_extensions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "probation_id", null: false
+    t.uuid "company_id", null: false
+    t.integer "months", null: false
+    t.date "previous_ends_on", null: false
+    t.date "new_ends_on", null: false
+    t.text "reason", null: false
+    t.uuid "extended_by"
+    t.datetime "created_at", null: false
+    t.index ["company_id"], name: "index_probation_extensions_on_company_id"
+    t.index ["probation_id"], name: "index_probation_extensions_on_probation_id"
+  end
+
+  create_table "probation_reminders", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "probation_id", null: false
+    t.uuid "probation_review_id"
+    t.string "kind", null: false
+    t.date "sent_on", null: false
+    t.datetime "created_at", null: false
+    t.index ["company_id"], name: "index_probation_reminders_on_company_id"
+    t.index ["probation_id", "probation_review_id", "kind", "sent_on"], name: "index_probation_reminders_once_a_day", unique: true, nulls_not_distinct: true
+    t.index ["probation_id"], name: "index_probation_reminders_on_probation_id"
+    t.index ["probation_review_id"], name: "index_probation_reminders_on_probation_review_id"
+  end
+
+  create_table "probation_reviews", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "probation_id", null: false
+    t.uuid "company_id", null: false
+    t.uuid "employee_profile_id", null: false
+    t.integer "month_number", null: false
+    t.boolean "final", default: false, null: false
+    t.date "due_on", null: false
+    t.string "status", default: "upcoming", null: false
+    t.uuid "reviewer_id"
+    t.datetime "submitted_at"
+    t.uuid "hr_acknowledged_by"
+    t.datetime "hr_acknowledged_at"
+    t.integer "rating_quality"
+    t.integer "rating_reliability"
+    t.integer "rating_attitude"
+    t.integer "rating_learning"
+    t.integer "rating_conduct"
+    t.string "progress"
+    t.text "going_well"
+    t.text "concerns"
+    t.text "support_actions"
+    t.string "recommendation"
+    t.integer "recommended_extension_months"
+    t.text "justification"
+    t.text "reopen_note"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "status", "due_on"], name: "index_probation_reviews_on_company_id_and_status_and_due_on"
+    t.index ["company_id"], name: "index_probation_reviews_on_company_id"
+    t.index ["employee_profile_id"], name: "index_probation_reviews_on_employee_profile_id"
+    t.index ["probation_id", "month_number"], name: "index_probation_reviews_on_probation_id_and_month_number", unique: true
+    t.index ["probation_id"], name: "index_probation_reviews_on_probation_id"
+  end
+
+  create_table "probations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "employee_profile_id", null: false
+    t.date "starts_on", null: false
+    t.date "original_ends_on", null: false
+    t.date "ends_on", null: false
+    t.string "status", default: "in_progress", null: false
+    t.uuid "decided_by"
+    t.datetime "decided_at"
+    t.text "decision_note"
+    t.boolean "confirmed_without_final_review", default: false, null: false
+    t.uuid "created_by"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "status"], name: "index_probations_on_company_id_and_status"
+    t.index ["company_id"], name: "index_probations_on_company_id"
+    t.index ["employee_profile_id"], name: "index_probations_on_employee_profile_id"
+    t.index ["employee_profile_id"], name: "index_probations_one_open_per_employee", unique: true, where: "(((status)::text = ANY ((ARRAY['in_progress'::character varying, 'extended'::character varying])::text[])) AND (deleted_at IS NULL))"
+  end
+
   create_table "review_cycles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "company_id", null: false
     t.string "name", null: false
@@ -845,6 +927,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
   add_foreign_key "performance_reviews", "review_cycles"
   add_foreign_key "performance_reviews", "users", column: "reviewer_id"
   add_foreign_key "performance_reviews", "users", column: "signed_off_by"
+  add_foreign_key "probation_extensions", "companies"
+  add_foreign_key "probation_extensions", "probations"
+  add_foreign_key "probation_reminders", "companies"
+  add_foreign_key "probation_reminders", "probation_reviews"
+  add_foreign_key "probation_reminders", "probations"
+  add_foreign_key "probation_reviews", "companies"
+  add_foreign_key "probation_reviews", "employee_profiles"
+  add_foreign_key "probation_reviews", "probations"
+  add_foreign_key "probations", "companies"
+  add_foreign_key "probations", "employee_profiles"
   add_foreign_key "review_cycles", "companies"
   add_foreign_key "review_cycles", "users", column: "created_by"
   add_foreign_key "rota_entries", "employee_profiles"

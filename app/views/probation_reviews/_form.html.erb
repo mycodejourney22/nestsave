@@ -1,0 +1,200 @@
+<%# Shared probation review form. Locals: review, update_url, submit_url, editable, crumbs, earlier_reviews %>
+<% profile  = review.employee_profile %>
+<% probation = review.probation %>
+<% disabled = !editable %>
+<% today    = Date.current %>
+<% input    = "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-50" %>
+<% choice   = "block rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-gray-700 hover:border-primary-300 peer-checked:border-primary-500 peer-checked:bg-primary-50 peer-checked:text-primary-800 peer-checked:font-medium peer-focus-visible:ring-2 peer-focus-visible:ring-primary-300 peer-disabled:cursor-not-allowed" %>
+<% days     = (review.due_on - today).to_i %>
+
+<nav class="text-sm text-gray-400 mb-5">
+  <% crumbs.each_with_index do |(label, url), i| %>
+    <% if url %><%= link_to label, url, class: "text-primary-600 underline hover:text-primary-700" %><% else %><span class="text-gray-700"><%= label %></span><% end %>
+    <% if i < crumbs.size - 1 %><span class="mx-1">/</span><% end %>
+  <% end %>
+</nav>
+
+<div data-controller="probation-review-form">
+  <%# Header %>
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <% if review.unfinished? %>
+          <% if review.overdue?(today) %>
+            <span class="inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Due <%= review.due_on.strftime("%-d %b") %> · <%= -days %> <%= "day".pluralize(-days) %> overdue</span>
+          <% else %>
+            <span class="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Due <%= review.due_on.strftime("%-d %b") %> · <%= days.zero? ? "today" : "#{days} #{'day'.pluralize(days)} left" %></span>
+          <% end %>
+        <% end %>
+        <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700"><%= review.label %></span>
+      </div>
+      <h1 class="text-2xl font-semibold text-gray-900"><%= profile.company_membership.display_name %></h1>
+      <p class="text-sm text-gray-500 mt-1">
+        <%= [profile.job_title, profile.team&.name, "Started #{probation.starts_on.strftime('%-d %b %Y')}", "Probation ends #{probation.ends_on.strftime('%-d %b %Y')}"].compact.join(" · ") %>
+      </p>
+    </div>
+    <div class="text-right">
+      <p class="text-xs text-gray-500">Average rating</p>
+      <p class="text-3xl font-semibold text-gray-900" data-probation-review-form-target="average"><%= review.average_rating || "—" %></p>
+    </div>
+  </div>
+
+  <div class="rounded-2xl border border-gray-200 bg-white px-5 py-3 mb-6 text-sm text-gray-700">
+    Only you and HR can see this review. It is never shown to the employee.
+  </div>
+
+  <% if review.reopen_note.present? && review.draft? %>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 mb-6 text-sm text-amber-800">
+      <span class="font-semibold">Sent back by HR:</span> <%= review.reopen_note %>
+    </div>
+  <% end %>
+
+  <% unless editable %>
+    <div class="rounded-2xl border border-gray-200 bg-gray-50 px-5 py-4 mb-6 text-sm text-gray-600">
+      <% if review.submitted? %>
+        Submitted <%= review.submitted_at&.strftime("%-d %b %Y") %><%= " by #{review.reviewer.full_name}" if review.reviewer %>. It can't be edited unless HR sends it back.
+      <% elsif review.skipped? %>
+        This review wasn't needed: the probation ended first.
+      <% elsif !probation.open? %>
+        This probation has ended.
+      <% elsif !review.window_open?(today) %>
+        This review opens on <%= review.window_opens_on.strftime("%-d %b %Y") %>, a week before it's due.
+      <% else %>
+        You can't edit this review.
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <%= form_with url: update_url, method: :patch, scope: :probation_review, class: "lg:col-span-2 space-y-6" do |f| %>
+
+      <%# Ratings %>
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
+        <h2 class="text-base font-semibold text-gray-900">Ratings</h2>
+        <div class="divide-y divide-gray-100 mt-2">
+          <% ProbationReview::CRITERIA.each do |c| %>
+            <fieldset class="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <legend class="sr-only"><%= c[:label] %></legend>
+              <div>
+                <p class="text-sm font-medium text-gray-900"><%= c[:label] %></p>
+                <p class="text-xs text-gray-500 mt-0.5"><%= c[:hint] %></p>
+              </div>
+              <div class="flex gap-2">
+                <% (1..5).each do |n| %>
+                  <label class="cursor-pointer">
+                    <input type="radio" class="peer sr-only" name="probation_review[ratings][<%= c[:key] %>]" value="<%= n %>"
+                           <%= "checked" if review.rating_for(c[:key]) == n %> <%= "disabled" if disabled %>
+                           aria-label="<%= c[:label] %>: <%= n %>"
+                           data-probation-review-form-target="rating" data-action="change->probation-review-form#update">
+                    <span class="w-11 h-11 flex items-center justify-center rounded-xl border border-gray-200 text-sm font-medium text-gray-700
+                                 hover:border-primary-400 peer-checked:bg-primary-500 peer-checked:border-primary-500 peer-checked:text-white
+                                 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-300 peer-disabled:cursor-not-allowed transition-colors"><%= n %></span>
+                  </label>
+                <% end %>
+              </div>
+            </fieldset>
+          <% end %>
+        </div>
+        <p class="text-xs text-gray-500 mt-2">1 = well below expectations · 3 = meets them · 5 = well above</p>
+      </div>
+
+      <%# How is it going? %>
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <fieldset>
+          <legend class="text-base font-semibold text-gray-900 mb-3">How is it going?</legend>
+          <div class="flex flex-wrap gap-2">
+            <% ProbationReview::PROGRESS.each do |key, meta| %>
+              <label class="cursor-pointer">
+                <input type="radio" class="peer sr-only" name="probation_review[progress]" value="<%= key %>"
+                       <%= "checked" if review.progress == key %> <%= "disabled" if disabled %>
+                       data-probation-review-form-target="progress" data-action="change->probation-review-form#update">
+                <span class="<%= choice %>"><%= meta[:label] %></span>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+        <div>
+          <%= f.label :going_well, "What's going well", class: "block text-sm text-gray-700 mb-1.5" %>
+          <%= f.text_area :going_well, value: review.going_well, rows: 2, disabled: disabled, class: input %>
+        </div>
+        <div>
+          <%= f.label :concerns, class: "block text-sm text-gray-700 mb-1.5" do %>
+            Concerns <span data-probation-review-form-target="concernsHint"><%= review.progress.nil? || review.progress_on_track? ? "(optional)" : "(required)" %></span>
+          <% end %>
+          <%= f.text_area :concerns, value: review.concerns, rows: 2, disabled: disabled, class: input %>
+        </div>
+        <div>
+          <%= f.label :support_actions, "Support you'll give", class: "block text-sm text-gray-700 mb-1.5" %>
+          <%= f.text_area :support_actions, value: review.support_actions, rows: 2, disabled: disabled, class: input %>
+        </div>
+      </div>
+
+      <%# Recommendation (final reviews only) %>
+      <% if review.final? %>
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+          <fieldset>
+            <legend class="text-base font-semibold text-gray-900 mb-3">Your recommendation</legend>
+            <div class="flex flex-wrap gap-2">
+              <% ProbationReview::RECOMMENDATIONS.each do |key, meta| %>
+                <label class="cursor-pointer">
+                  <input type="radio" class="peer sr-only" name="probation_review[recommendation]" value="<%= key %>"
+                         <%= "checked" if review.recommendation == key %> <%= "disabled" if disabled %>
+                         data-probation-review-form-target="recommendation" data-action="change->probation-review-form#update">
+                  <span class="<%= choice %>"><%= meta[:label] %></span>
+                </label>
+              <% end %>
+            </div>
+          </fieldset>
+          <fieldset class="<%= 'hidden' unless review.recommend_extend? %>" data-probation-review-form-target="extension">
+            <legend class="block text-sm text-gray-700 mb-1.5">Extend by <span class="text-gray-400">(only if you chose "Extend probation")</span></legend>
+            <div class="flex gap-2">
+              <% Probation::EXTENSION_OPTIONS.each do |m| %>
+                <label class="cursor-pointer">
+                  <input type="radio" class="peer sr-only" name="probation_review[recommended_extension_months]" value="<%= m %>"
+                         <%= "checked" if review.recommended_extension_months == m %> <%= "disabled" if disabled %>>
+                  <span class="<%= choice %>">+<%= m %> <%= "month".pluralize(m) %></span>
+                </label>
+              <% end %>
+            </div>
+          </fieldset>
+          <div>
+            <%= f.label :justification, "Why (required)", class: "block text-sm text-gray-700 mb-1.5" %>
+            <%= f.text_area :justification, value: review.justification, rows: 3, disabled: disabled, class: input %>
+          </div>
+          <p class="text-xs text-gray-500">HR makes the final decision. They get your review as soon as you submit it.</p>
+        </div>
+      <% end %>
+
+      <% if editable %>
+        <div class="flex gap-3">
+          <%= f.button "Submit to HR", type: "submit", formaction: submit_url,
+                data: { turbo_confirm: "Submit this review to HR? You won't be able to edit it unless HR sends it back." },
+                class: "bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold" %>
+          <%= f.button "Save draft", type: "submit",
+                class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium shadow-sm" %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%# Earlier reviews %>
+    <div class="space-y-3">
+      <h2 class="text-base font-semibold text-gray-900">Earlier reviews</h2>
+      <% if earlier_reviews.empty? %>
+        <p class="text-sm text-gray-500">No earlier reviews yet.</p>
+      <% end %>
+      <% earlier_reviews.each do |r| %>
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-semibold text-gray-900"><%= r.final? ? "Final" : "Month #{r.month_number}" %></p>
+            <p class="text-xs text-gray-500">Average <%= r.average_rating %></p>
+          </div>
+          <div class="mt-2"><%= probation_progress_pill(r) %></div>
+          <% summary = [("Concerns: #{r.concerns}" if r.concerns.present?), ("Support: #{r.support_actions}" if r.support_actions.present?)].compact %>
+          <% if summary.any? %>
+            <p class="text-sm text-gray-600 mt-2"><%= summary.join(" ") %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

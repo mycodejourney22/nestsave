@@ -38,6 +38,7 @@
             when :review  then "bg-primary-50 text-primary-700 ring-primary-600/20"
             when :recruitment then "bg-indigo-50 text-indigo-700 ring-indigo-600/20"
             when :okr then "bg-blue-50 text-blue-700 ring-blue-600/20"
+            when :probation then "bg-sky-50 text-sky-700 ring-sky-600/20"
             else               "bg-amber-50 text-amber-700 ring-amber-600/20"
           end
           badge_label = case action[:type]
@@ -47,6 +48,7 @@
             when :review  then "Review"
             when :recruitment then "Hiring"
             when :okr then "OKRs"
+            when :probation then "Probation"
             else               "HR"
           end
         %>

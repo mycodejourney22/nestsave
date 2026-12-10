@@ -132,6 +132,24 @@ Rails.application.routes.draw do
         end
       end
 
+      # Probation: HR only. Never add these to the employee namespace.
+      resources :probations, only: [:index, :show, :new, :create] do
+        member do
+          patch :extend_probation
+          patch :decide
+          patch :cancel
+        end
+      end
+      # edit/update/submit when HR is the reviewer
+      resources :probation_reviews, only: [:show, :edit, :update] do
+        member do
+          patch :submit
+          patch :acknowledge
+          patch :reopen
+          patch :remind
+        end
+      end
+
       # Recruitment: HR only. Never add these to the employee namespace.
       # Must come before `resources :job_openings`, or "general" is read as an :id.
       get   "job_openings/general", to: "job_openings#general", as: :general_job_applications
@@ -209,6 +227,11 @@ Rails.application.routes.draw do
       end
 
       resources :performance_reviews, only: [:index, :edit, :update] do
+        member { patch :submit }
+      end
+
+      # Probation reviews: own team only. Never add these to the employee namespace.
+      resources :probation_reviews, only: [:index, :edit, :update] do
         member { patch :submit }
       end
 

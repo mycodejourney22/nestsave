@@ -154,6 +154,17 @@
             <span>Performance reviews</span>
           <% end %>
 
+          <%# Confidential: HR only %>
+          <% probations_to_act_on = probations_needing_action_count(@current_membership) %>
+          <%= link_to admin_probations_path(@current_company.slug),
+                class: nav_link_class(admin_probations_path(@current_company.slug)) do %>
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span class="flex-1">Probations</span>
+            <% if probations_to_act_on.positive? %>
+              <span class="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-semibold text-white"><%= probations_to_act_on %></span>
+            <% end %>
+          <% end %>
+
           <%# Recruitment: HR only. CVs are personal data. %>
           <p class="px-3 pt-5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-white/30">Recruitment</p>
 
@@ -252,6 +263,17 @@
                   class: nav_link_class(manager_performance_reviews_path(@current_company.slug)) do %>
               <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0118 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3l1.5 1.5 3-3.75"/></svg>
               <span>Reviews to complete<% if reviews_due.positive? %> · <%= reviews_due %><% end %></span>
+            <% end %>
+
+            <%# Confidential: own team's new starters only %>
+            <% probation_reviews_due = manager_probation_reviews_due_count(@current_membership) %>
+            <%= link_to manager_probation_reviews_path(@current_company.slug),
+                  class: nav_link_class(manager_probation_reviews_path(@current_company.slug)) do %>
+              <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span class="flex-1">Probation reviews</span>
+              <% if probation_reviews_due.positive? %>
+                <span class="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-semibold text-white"><%= probation_reviews_due %></span>
+              <% end %>
             <% end %>
 
             <%# Recruitment: own team's candidates only %>

@@ -38,6 +38,9 @@ class CompanyMembership < ApplicationRecord
   scope :pending_invites, -> { kept.where(status: "pending") }
   scope :cancellable,     -> { kept.where(status: "pending") }
 
+  # Leaving (or a cancelled invite) ends any open probation and its reminders.
+  after_update_commit :cancel_open_probation, if: :probation_should_end?
+
   delegate :current_salary, :job_title, :department, to: :employee_profile, allow_nil: true
 
   # The membership permission checks should use for this user and company:
@@ -98,6 +101,14 @@ class CompanyMembership < ApplicationRecord
 
   def display_initials
     display_name.split.first(2).map { |w| w[0].upcase }.join
+  end
+
+  def probation_should_end?
+    (saved_change_to_status? && left?) || (saved_change_to_deleted_at? && deleted?)
+  end
+
+  def cancel_open_probation
+    Probations::CancelService.call_for_departure(membership: self)
   end
 
   def outstanding_advance_balance

@@ -114,6 +114,7 @@
       ["work_history",     "Work history"],
       ["salary_history",   "Salary history"],
       (["performance",     "Performance"] if @current_membership&.hr_or_above?),
+      (["probation",       "Probation"] if @current_membership&.hr_or_above?),
       ["leave",            "Leave"],
       ["documents",        "Documents"],
       ["bank_details",     "Bank details"],
@@ -124,7 +125,7 @@
       <%= link_to admin_employee_profile_path(@current_company.slug, @profile, tab: key),
             class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors #{active_tab == key ? "border-primary-500 text-primary-600" : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"}" do %>
         <%= label %>
-        <% if key == "performance" %>
+        <% if %w[performance probation].include?(key) %>
           <span class="ml-1.5 inline-flex items-center rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">HR only</span>
         <% end %>
       <% end %>
@@ -735,6 +736,9 @@
 
 <% elsif active_tab == "performance" && @current_membership&.hr_or_above? %>
   <%= render "admin/employee_profiles/performance_tab" %>
+
+<% elsif active_tab == "probation" && @current_membership&.hr_or_above? %>
+  <%= render "admin/employee_profiles/probation_tab" %>
 
 <% elsif active_tab == "savings_advances" %>
   <%# Savings plans %>

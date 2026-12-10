@@ -1,0 +1,139 @@
+<%# Decide the outcome. Locals: probation, return_to (optional).
+    Without JS every option's form is shown; probation-decision shows one at a time. %>
+<% slug      = @current_company.slug %>
+<% name      = probation.employee_profile.company_membership.display_name %>
+<% first     = name.split.first %>
+<% final     = probation.final_review %>
+<% final_in  = final&.submitted? %>
+<% rec       = final_in ? final.recommendation : nil %>
+<% left      = probation.months_left_to_extend %>
+<% last      = probation.total_months %>
+<% default_months = (rec == "extend" && final.recommended_extension_months.to_i.between?(1, left)) ? final.recommended_extension_months : [1, left].min %>
+<% chosen    = { "confirm" => "confirmed", "extend" => "extend", "not_confirm" => "not_confirmed" }[rec] || "confirmed" %>
+<% chosen    = "confirmed" if chosen == "extend" && left <= 0 %>
+<% input     = "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+<% option    = "block w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-900 hover:border-primary-300 peer-checked:border-primary-500 peer-checked:bg-primary-50 peer-checked:text-primary-800 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-300" %>
+<% adds = ->(m) {
+     case m
+     when 1 then "Adds a final review at month #{last + 1}."
+     when 2 then "Adds a month #{last + 1} review and a final review at month #{last + 2}."
+     else        "Adds month #{last + 1} and #{last + 2} reviews and a final review at month #{last + 3}."
+     end } %>
+
+<div class="bg-white rounded-2xl border border-primary-500 shadow-sm p-5"
+     data-controller="probation-decision" data-probation-decision-outcome-value="<%= chosen %>">
+  <h2 class="text-base font-semibold text-gray-900">Decide the outcome</h2>
+  <p class="text-sm text-gray-500 mt-1">
+    <% if final_in && final.recommendation %>
+      <% who = final.reviewer&.full_name&.split&.first || "The reviewer" %>
+      <%= case final.recommendation
+          when "confirm"     then "#{who} recommends confirming."
+          when "extend"      then "#{who} recommends extending by #{pluralize(final.recommended_extension_months, 'month')}."
+          when "not_confirm" then "#{who} recommends not confirming."
+          end %>
+    <% elsif final %>
+      The final review isn't in yet.
+    <% end %>
+  </p>
+
+  <%# Outcome picker: only useful with JS, so hidden until it connects %>
+  <div class="hidden mt-4 space-y-2" data-probation-decision-target="picker" role="radiogroup" aria-label="Outcome">
+    <% [["confirmed", "Confirm: passed probation"], ["extend", "Extend probation"], ["not_confirmed", "Not confirmed"]].each do |key, label| %>
+      <% next if key == "extend" && left <= 0 %>
+      <label class="block cursor-pointer">
+        <input type="radio" name="outcome_picker" value="<%= key %>" class="peer sr-only" <%= "checked" if key == chosen %>
+               data-action="change->probation-decision#choose">
+        <span class="<%= option %>"><%= label %></span>
+      </label>
+    <% end %>
+  </div>
+
+  <%# Confirm %>
+  <%= form_with url: decide_admin_probation_path(slug, probation), method: :patch, class: "mt-5 space-y-3",
+        data: { probation_decision_target: "section", outcome: "confirmed" } do %>
+    <%= hidden_field_tag :outcome, "confirmed" %>
+    <%= hidden_field_tag :return_to, return_to if return_to %>
+    <h3 class="text-sm font-semibold text-gray-900" data-probation-decision-target="heading">Confirm: passed probation</h3>
+    <% unless final_in %>
+      <label class="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
+        <%= check_box_tag :without_final_review, "1", false, class: "mt-0.5 rounded border-amber-300 text-primary-600" %>
+        <span>Confirm without a final review</span>
+      </label>
+    <% end %>
+    <div>
+      <%= label_tag "note_confirmed", "Note (optional)", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+      <%= text_area_tag :note, nil, id: "note_confirmed", rows: 2, class: input %>
+    </div>
+    <%= submit_tag "Confirm #{first}", class: "w-full bg-primary-500 hover:bg-primary-600 text-white px-4 py-3 rounded-xl text-sm font-semibold cursor-pointer",
+          data: { turbo_confirm: "Record #{name} as having passed probation?" } %>
+  <% end %>
+
+  <%# Extend %>
+  <% if left > 0 %>
+    <%= form_with url: extend_probation_admin_probation_path(slug, probation), method: :patch, class: "mt-5 space-y-3",
+          data: { probation_decision_target: "section", outcome: "extend" } do %>
+      <%= hidden_field_tag :return_to, return_to if return_to %>
+      <h3 class="text-sm font-semibold text-gray-900">Extend by</h3>
+      <div class="grid grid-cols-3 gap-2">
+        <% Probation::EXTENSION_OPTIONS.each do |m| %>
+          <% allowed = m <= left %>
+          <% new_end = probation.ends_on + m.months %>
+          <label class="<%= allowed ? 'cursor-pointer' : 'cursor-not-allowed opacity-40' %>" title="<%= allowed ? "New end date #{probation_date(new_end, year: true)}" : "Over the #{Probation::MAX_TOTAL_EXTENSION_MONTHS}-month limit" %>">
+            <input type="radio" name="months" value="<%= m %>" class="peer sr-only" <%= "disabled" unless allowed %> <%= "checked" if m == default_months %>
+                   data-action="change->probation-decision#preview"
+                   data-end-date="<%= probation_date(new_end, year: true) %>" data-adds="<%= adds.call(m) %>">
+            <span class="<%= option %> text-center px-2">
+              +<%= m %> <%= "month".pluralize(m) %>
+              <span class="block text-[11px] font-normal text-gray-500" data-probation-decision-target="optionDate"><%= probation_date(new_end) %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+      <% default_end = probation.ends_on + default_months.months %>
+      <div class="rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm">
+        <p class="text-gray-900">New end date: <span class="font-semibold" data-probation-decision-target="endDate"><%= probation_date(default_end, year: true) %></span></p>
+        <p class="text-xs text-gray-500 mt-0.5" data-probation-decision-target="adds"><%= adds.call(default_months) %></p>
+      </div>
+      <% if probation.extended_months.positive? %>
+        <p class="text-xs text-gray-500">Already extended by <%= probation.extended_months %> <%= "month".pluralize(probation.extended_months) %>. <%= Probation::MAX_TOTAL_EXTENSION_MONTHS %> months in total at most.</p>
+      <% end %>
+      <div>
+        <%= label_tag "reason_extend", "Reason (required)", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+        <%= text_area_tag :reason, nil, id: "reason_extend", rows: 3, required: true, class: input %>
+      </div>
+      <%= submit_tag "Extend to #{probation_date(default_end, year: true)}",
+            class: "w-full bg-primary-500 hover:bg-primary-600 text-white px-4 py-3 rounded-xl text-sm font-semibold cursor-pointer",
+            data: { probation_decision_target: "extendButton" } %>
+    <% end %>
+  <% end %>
+
+  <%# Not confirmed %>
+  <%= form_with url: decide_admin_probation_path(slug, probation), method: :patch, class: "mt-5 space-y-3",
+        data: { probation_decision_target: "section", outcome: "not_confirmed" } do %>
+    <%= hidden_field_tag :outcome, "not_confirmed" %>
+    <%= hidden_field_tag :return_to, return_to if return_to %>
+    <h3 class="text-sm font-semibold text-gray-900" data-probation-decision-target="heading">Not confirmed</h3>
+    <div class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+      This records the outcome only. Follow your company's process before ending anyone's employment.
+    </div>
+    <div>
+      <%= label_tag "note_not_confirmed", "Note (required)", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+      <%= text_area_tag :note, nil, id: "note_not_confirmed", rows: 3, required: true, class: input %>
+    </div>
+    <%= submit_tag "Record as not confirmed", class: "w-full bg-white border border-red-300 hover:bg-red-50 text-red-700 px-4 py-3 rounded-xl text-sm font-semibold cursor-pointer",
+          data: { turbo_confirm: "Record that #{name} wasn't confirmed? Nothing else about their employment changes." } %>
+  <% end %>
+
+  <p class="text-xs text-gray-500 mt-4"><%= first %> isn't notified in the app. Tell them the outcome yourself.</p>
+
+  <details class="mt-4 pt-4 border-t border-gray-100 text-sm">
+    <summary class="cursor-pointer text-gray-500 hover:text-gray-700">Cancel this probation</summary>
+    <%= form_with url: cancel_admin_probation_path(slug, probation), method: :patch, class: "mt-3 space-y-2" do %>
+      <%= hidden_field_tag :return_to, return_to if return_to %>
+      <p class="text-xs text-gray-500">For mistakes such as a wrong start date. Remaining reviews are skipped and reminders stop.</p>
+      <%= text_area_tag :reason, nil, rows: 2, required: true, placeholder: "Reason", class: input %>
+      <%= submit_tag "Cancel probation", class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer",
+            data: { turbo_confirm: "Cancel this probation?" } %>
+    <% end %>
+  </details>
+</div>

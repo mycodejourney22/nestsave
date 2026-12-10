@@ -1,0 +1,41 @@
+<%# Probation tab. Confidential: HR only, and never HR's own probation. %>
+<% slug = @current_company.slug %>
+<% if @own_profile %>
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm py-14 text-center text-sm text-gray-500">
+    You can't see your own probation. Another HR admin or the super admin handles it.
+  </div>
+<% elsif @probation %>
+  <div class="flex items-center justify-end gap-4 mb-3">
+    <% if !@probation.open? && @profile.employment_type != "contractor" && !@is_former %>
+      <%= link_to "Start a new probation", new_admin_probation_path(slug, employee_profile_id: @profile.id),
+            class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium" %>
+    <% end %>
+    <%= link_to "Open probation page →", admin_probation_path(slug, @probation), class: "text-sm font-medium text-primary-600 hover:text-primary-700" %>
+  </div>
+  <%= render "admin/probations/detail", probation: @probation, managers_by_team: @managers_by_team, return_to: "profile" %>
+
+  <% if @past_probations.any? %>
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mt-6">
+      <h2 class="text-base font-semibold text-gray-900 mb-3">Earlier probations</h2>
+      <ul class="divide-y divide-gray-100">
+        <% @past_probations.each do |p| %>
+          <li class="flex items-center justify-between py-2.5 text-sm">
+            <span class="text-gray-900"><%= probation_date(p.starts_on, year: true) %> → <%= probation_date(p.ends_on, year: true) %></span>
+            <span class="flex items-center gap-3"><%= probation_status_pill(p) %><%= link_to "Open", admin_probation_path(slug, p), class: "font-medium text-primary-600 hover:text-primary-700" %></span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+<% else %>
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col items-center justify-center py-14 text-center px-8">
+    <p class="text-sm font-semibold text-gray-900 mb-1">No probation</p>
+    <p class="text-xs text-gray-500 mb-4">
+      <%= @profile.employment_type == "contractor" ? "Contractors don't have a probation." : "#{@display_name} isn't on probation." %>
+    </p>
+    <% if @profile.employment_type != "contractor" && !@is_former %>
+      <%= link_to "Start probation", new_admin_probation_path(slug, employee_profile_id: @profile.id),
+            class: "bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold px-4 py-2.5 rounded-xl" %>
+    <% end %>
+  </div>
+<% end %>

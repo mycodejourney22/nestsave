@@ -1,0 +1,25 @@
+<%# Manager: probation reviews for my team. Confidential: never shown to employees. %>
+<% card  = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900">Probation reviews</h1>
+  <p class="text-gray-500 text-sm mt-1">
+    New starters in your team have reviews at month 1, month 2 and a final review. Only you and HR can see them.
+  </p>
+</div>
+
+
+<div class="<%= card %> mb-6 overflow-hidden">
+  <h2 class="px-5 py-4 border-b border-gray-100 text-base font-semibold text-gray-900">To write now</h2>
+  <%= render "manager/probation_reviews/rows", reviews: @due, empty: "Nothing due. Reviews open a week before they're due." %>
+</div>
+
+<div class="<%= card %> mb-6 overflow-hidden">
+  <h2 class="px-5 py-4 border-b border-gray-100 text-base font-semibold text-gray-900">Coming up</h2>
+  <%= render "manager/probation_reviews/rows", reviews: @upcoming, empty: "No upcoming reviews." %>
+</div>
+
+<div class="<%= card %> overflow-hidden">
+  <h2 class="px-5 py-4 border-b border-gray-100 text-base font-semibold text-gray-900">Recently submitted</h2>
+  <%= render "manager/probation_reviews/rows", reviews: @submitted, empty: "Nothing submitted yet." %>
+</div>
