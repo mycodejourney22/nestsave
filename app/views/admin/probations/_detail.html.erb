@@ -1,0 +1,225 @@
+<%# Probation detail: used by admin/probations#show and the employee profile's
+    Probation tab. Confidential: HR only. Locals: probation, managers_by_team, return_to (optional) %>
+<% card      = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<% slug      = @current_company.slug %>
+<% today     = Date.current %>
+<% profile   = probation.employee_profile %>
+<% name      = profile.company_membership.display_name %>
+<% first     = name.split.first %>
+<% summary   = probation_status_summary(probation, today: today) %>
+<% reviews   = probation.reviews.sort_by(&:month_number).reverse %>
+<% submitted = probation.reviews.select(&:submitted?).sort_by(&:month_number) %>
+<% latest    = submitted.last %>
+<% return_to = local_assigns[:return_to] %>
+
+<%# Header %>
+<div class="<%= card %> p-6 mb-6 flex flex-wrap items-start justify-between gap-6">
+  <div>
+    <div class="flex flex-wrap items-center gap-2 mb-2">
+      <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold <%= summary[:badge] %>"><%= summary[:label] %></span>
+      <% unless probation.open? || summary[:label] == probation.status_label %><%= probation_status_pill(probation) %><% end %>
+      <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">HR only</span>
+    </div>
+    <h1 class="text-2xl font-semibold text-gray-900"><%= name %></h1>
+    <p class="text-sm text-gray-500 mt-1">
+      <%= [profile.job_title, profile.team&.name || "No team", "Reviewer: #{probation_reviewer_name(probation, managers_by_team)}"].compact.join(" · ") %>
+    </p>
+  </div>
+  <dl class="flex flex-wrap gap-8 text-sm">
+    <div>
+      <dt class="text-gray-500">Started</dt>
+      <dd class="mt-1 font-semibold text-gray-900"><%= probation_date(probation.starts_on, year: true) %></dd>
+    </div>
+    <div>
+      <dt class="text-gray-500"><%= probation.ends_on < today ? "Probation ended" : "Probation ends" %></dt>
+      <dd class="mt-1 font-semibold <%= probation.decision_overdue?(today) ? 'text-red-700' : 'text-gray-900' %>"><%= probation_date(probation.ends_on, year: true) %></dd>
+    </div>
+    <% if probation.open? %>
+      <div>
+        <% if probation.decision_overdue?(today) %>
+          <dt class="text-gray-500">Days without a decision</dt>
+          <dd class="mt-1 font-semibold text-gray-900"><%= probation.days_without_decision(today) %></dd>
+        <% else %>
+          <dt class="text-gray-500">Days left</dt>
+          <dd class="mt-1 font-semibold text-gray-900"><%= probation.days_left(today) %></dd>
+        <% end %>
+      </div>
+    <% end %>
+  </dl>
+</div>
+
+<% if probation.start_date_mismatch? %>
+  <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 mb-6 text-sm text-amber-800">
+    <span class="font-semibold">Start date changed.</span>
+    <%= first %>'s profile now says they started on <%= probation_date(profile.employment_start_date, year: true) %>,
+    but this probation started on <%= probation_date(probation.starts_on, year: true) %>. Reviews have already been written, so the dates weren't moved.
+    If the probation dates are wrong, cancel it and start a new one.
+  </div>
+<% end %>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 space-y-4">
+    <h2 class="text-base font-semibold text-gray-900">Reviews</h2>
+
+    <% reviews.each do |review| %>
+      <% rp = policy(review) %>
+      <% unread = review.unread_by_hr? %>
+      <% if review.submitted? && review == latest %>
+        <%# Latest submitted review, in full %>
+        <div class="bg-white rounded-2xl border shadow-sm p-5 <%= unread ? 'border-primary-400 ring-1 ring-primary-200' : 'border-gray-200' %>">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h3 class="text-sm font-semibold text-gray-900"><%= review.title %></h3>
+            <p class="text-xs text-gray-500">
+              Submitted <%= probation_date(review.submitted_at&.to_date) %> by <%= review.reviewer&.full_name || "—" %> ·
+              <% if unread %><span class="font-semibold text-primary-700">Not read yet</span><% else %>Read by <%= review.hr_acknowledged_by == current_user.id ? "you" : review.acknowledger&.full_name %><% end %>
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <%= probation_progress_pill(review) %>
+            <%= probation_recommendation_pill(review) %>
+            <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">Average <%= review.average_rating %> / 5</span>
+          </div>
+          <dl class="mt-4 space-y-3 text-sm">
+            <% [["Going well", review.going_well], ["Concerns", review.concerns], ["Support", review.support_actions],
+                (["Why", review.justification] if review.final?)].compact.each do |label, text| %>
+              <% next if text.blank? %>
+              <div>
+                <dt class="text-xs text-gray-500"><%= label %></dt>
+                <dd class="mt-0.5 text-gray-900 whitespace-pre-line"><%= text %></dd>
+              </div>
+            <% end %>
+          </dl>
+          <% if rp.acknowledge? || rp.reopen? %>
+            <div class="flex flex-wrap items-start gap-3 mt-5 pt-4 border-t border-gray-100">
+              <% if rp.acknowledge? %>
+                <%= button_to "Mark as read", acknowledge_admin_probation_review_path(slug, review, return_to: return_to || "probation"), method: :patch,
+                      class: "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" %>
+              <% end %>
+              <% if rp.reopen? %>
+                <details class="text-sm">
+                  <summary class="cursor-pointer list-none bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl font-medium">Send back to reviewer</summary>
+                  <%= form_with url: reopen_admin_probation_review_path(slug, review, return_to: return_to || "probation"), method: :patch, class: "mt-3 space-y-2 w-80" do %>
+                    <%= text_area_tag :note, nil, rows: 2, required: true, placeholder: "What needs changing?",
+                          class: "w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+                    <%= submit_tag "Send back", class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+                  <% end %>
+                </details>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <%# Compact row %>
+        <div class="bg-white rounded-2xl border shadow-sm px-5 py-4 flex flex-wrap items-center justify-between gap-3 <%= unread ? 'border-primary-400 ring-1 ring-primary-200' : 'border-gray-200' %>">
+          <div>
+            <h3 class="text-sm font-semibold <%= review.skipped? ? 'text-gray-400' : 'text-gray-900' %>"><%= review.title %></h3>
+            <p class="text-xs text-gray-500 mt-0.5">
+              <% if review.submitted? %>
+                Submitted <%= probation_date(review.submitted_at&.to_date) %> · Average <%= review.average_rating %><%= " · Not read yet" if unread %>
+              <% elsif review.skipped? %>
+                Not needed: the probation ended first
+              <% elsif review.overdue?(today) %>
+                <span class="text-red-700 font-medium">Overdue <%= review.days_overdue(today) %> <%= "day".pluralize(review.days_overdue(today)) %></span> · was due <%= probation_date(review.due_on) %>
+              <% elsif review.window_open?(today) %>
+                Open now · due <%= probation_date(review.due_on) %><%= " · draft started" if review.draft? %>
+              <% else %>
+                Due <%= probation_date(review.due_on, year: true) %> · opens <%= probation_date(review.window_opens_on) %>
+              <% end %>
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <%= probation_progress_pill(review) if review.submitted? %>
+            <% if rp.acknowledge? %>
+              <%= button_to "Mark as read", acknowledge_admin_probation_review_path(slug, review, return_to: return_to || "probation"), method: :patch,
+                    class: "text-sm font-medium text-primary-600 hover:text-primary-700" %>
+            <% end %>
+            <% if review.submitted? %>
+              <%= link_to "Open", admin_probation_review_path(slug, review), class: "text-sm font-medium text-primary-600 underline hover:text-primary-700" %>
+            <% elsif rp.edit? %>
+              <%= link_to (review.draft? ? "Continue review" : "Write review"), edit_admin_probation_review_path(slug, review),
+                    class: "text-sm font-medium text-primary-600 underline hover:text-primary-700" %>
+            <% elsif rp.remind? && review.window_open?(today) %>
+              <%= button_to "Send reminder", remind_admin_probation_review_path(slug, review, return_to: return_to || "probation"), method: :patch,
+                    class: "text-sm font-medium text-primary-600 underline hover:text-primary-700" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%# Ratings over time %>
+    <% if submitted.any? %>
+      <div class="<%= card %> p-5">
+        <h2 class="text-base font-semibold text-gray-900 mb-3">Ratings over time</h2>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm">
+            <thead>
+              <tr class="border-b border-gray-100">
+                <th class="text-left py-2 pr-4 text-xs font-medium text-gray-500">Area</th>
+                <% submitted.each do |r| %>
+                  <th class="text-left py-2 pr-4 text-xs font-medium text-gray-500"><%= r.final? ? "Final" : "Month #{r.month_number}" %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              <% ProbationReview::CRITERIA.each do |c| %>
+                <tr>
+                  <td class="py-2.5 pr-4 text-gray-900"><%= c[:label] %></td>
+                  <% submitted.each do |r| %>
+                    <% value = r.rating_for(c[:key]) %>
+                    <td class="py-2.5 pr-4 <%= probation_rating_class(value) %>"><%= value || "—" %></td>
+                  <% end %>
+                </tr>
+              <% end %>
+              <tr>
+                <td class="py-2.5 pr-4 font-medium text-gray-500">Average</td>
+                <% submitted.each do |r| %>
+                  <td class="py-2.5 pr-4 font-semibold text-gray-900"><%= r.average_rating %></td>
+                <% end %>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+
+    <%# Extension history %>
+    <% if probation.extensions.any? %>
+      <div class="<%= card %> p-5">
+        <h2 class="text-base font-semibold text-gray-900 mb-3">Extensions</h2>
+        <ul class="divide-y divide-gray-100">
+          <% probation.extensions.each do |ext| %>
+            <li class="py-2.5 text-sm">
+              <p class="text-gray-900">
+                +<%= ext.months %> <%= "month".pluralize(ext.months) %>: <%= probation_date(ext.previous_ends_on, year: true) %> → <span class="font-semibold"><%= probation_date(ext.new_ends_on, year: true) %></span>
+              </p>
+              <p class="text-xs text-gray-500 mt-0.5"><%= ext.created_at.to_date.strftime("%-d %b %Y") %> · <%= ext.extender&.full_name || "HR" %> · <%= ext.reason %></p>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Right column: decision panel or decision record %>
+  <div class="space-y-4">
+    <% if policy(probation).decide? %>
+      <%= render "admin/probations/decision_panel", probation: probation, return_to: return_to %>
+    <% elsif !probation.open? %>
+      <div class="<%= card %> p-5">
+        <h2 class="text-base font-semibold text-gray-900 mb-2">Outcome</h2>
+        <div class="mb-3"><%= probation_status_pill(probation) %></div>
+        <p class="text-sm text-gray-500">
+          <%= probation.cancelled? ? "Cancelled" : "Decided" %> <%= probation.decided_at&.to_date&.strftime("%-d %b %Y") %>
+          by <%= probation.decider&.full_name || "NestSave (automatic)" %>
+        </p>
+        <% if probation.confirmed_without_final_review? %>
+          <p class="text-sm text-amber-700 mt-2">Confirmed without a final review.</p>
+        <% end %>
+        <% if probation.decision_note.present? %>
+          <p class="text-sm text-gray-900 mt-3 whitespace-pre-line"><%= probation.decision_note %></p>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

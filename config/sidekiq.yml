@@ -14,3 +14,7 @@
     cron: "30 3 * * *"
     class: PurgeExpiredCandidatesJob
     queue: scheduler
+  probation_reminders:
+    cron: "0 7 * * *"
+    class: ProbationRemindersJob
+    queue: scheduler

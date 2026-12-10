@@ -128,6 +128,9 @@ module Admin
           end
       end
 
+      # Probations — HR only (confidential): overdue reviews, unread reports, decisions due
+      add_probation_actions(actions) if @current_membership&.hr_or_above?
+
       # New job applications to review — HR only (CVs are personal data)
       if @current_membership&.hr_or_above?
         new_apps = JobApplication.kept.where(company_id: @current_company.id, stage: "new")
@@ -196,6 +199,46 @@ module Admin
     end
 
     private
+
+    def add_probation_actions(actions)
+      today = Date.current
+      ProbationPolicy.visible_to(@current_membership)
+        .where(status: Probation::OPEN_STATUSES)
+        .or(ProbationPolicy.visible_to(@current_membership).where(id: ProbationReview.unread.select(:probation_id)))
+        .includes(:reviews, employee_profile: { company_membership: :user })
+        .each do |probation|
+          name = probation.employee_profile.company_membership.display_name
+          path = admin_probation_path(@current_company.slug, probation)
+
+          probation.overdue_reviews(today).each do |review|
+            actions << {
+              type: :probation, priority: :high, record: review, name: name,
+              description: "Probation review overdue · #{review.title}",
+              sub: "Due #{review.due_on.strftime('%-d %b')} · #{review.days_overdue(today)} #{'day'.pluralize(review.days_overdue(today))} overdue",
+              time: review.due_on.to_time, approvable: false, action_label: "View", action_path: path
+            }
+          end
+
+          probation.unread_reviews.each do |review|
+            actions << {
+              type: :probation, priority: :medium, record: review, name: name,
+              description: "Probation review to read · #{review.title}",
+              sub: [review.progress_label, review.final? ? review.recommendation_label : nil].compact.join(" · "),
+              time: review.submitted_at || review.updated_at, approvable: false, action_label: "Read",
+              action_path: admin_probation_review_path(@current_company.slug, review)
+            }
+          end
+
+          next unless probation.decision_due?(today)
+          overdue = probation.decision_overdue?(today)
+          actions << {
+            type: :probation, priority: overdue ? :high : :medium, record: probation, name: name,
+            description: overdue ? "Probation ended with no decision" : "Probation decision due",
+            sub: "#{overdue ? 'Ended' : 'Ends'} #{probation.ends_on.strftime('%-d %b %Y')}",
+            time: probation.ends_on.to_time, approvable: false, action_label: "Decide", action_path: path
+          }
+        end
+    end
 
     def priority_order(p)
       { high: 0, medium: 1, low: 2 }[p] || 3

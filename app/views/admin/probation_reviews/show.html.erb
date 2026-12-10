@@ -1,0 +1,37 @@
+<%# Admin: read a probation review. Confidential: HR only. %>
+<% slug = @current_company.slug %>
+<% rp   = policy(@review) %>
+
+<% if rp.acknowledge? || rp.reopen? || rp.edit? || rp.remind? %>
+  <div class="flex flex-wrap items-start justify-end gap-3 mb-4">
+    <% if rp.edit? %>
+      <%= link_to (@review.draft? ? "Continue review" : "Write review"), edit_admin_probation_review_path(slug, @review),
+            class: "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" %>
+    <% elsif rp.remind? && @review.window_open? %>
+      <%= button_to "Send reminder", remind_admin_probation_review_path(slug, @review), method: :patch,
+            class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium" %>
+    <% end %>
+    <% if rp.acknowledge? %>
+      <%= button_to "Mark as read", acknowledge_admin_probation_review_path(slug, @review), method: :patch,
+            class: "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" %>
+    <% end %>
+    <% if rp.reopen? %>
+      <details class="text-sm relative">
+        <summary class="cursor-pointer list-none bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl font-medium">Send back to reviewer</summary>
+        <%= form_with url: reopen_admin_probation_review_path(slug, @review), method: :patch,
+              class: "absolute right-0 z-10 mt-2 w-80 bg-white rounded-2xl border border-gray-200 shadow-lg p-4 space-y-2" do %>
+          <%= text_area_tag :note, nil, rows: 3, required: true, placeholder: "What needs changing?",
+                class: "w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+          <%= submit_tag "Send back", class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+        <% end %>
+      </details>
+    <% end %>
+  </div>
+<% end %>
+
+<%= render "probation_reviews/form",
+      review: @review, editable: false, earlier_reviews: @earlier_reviews,
+      update_url: admin_probation_review_path(slug, @review), submit_url: nil,
+      crumbs: [["Probations", admin_probations_path(slug)],
+               [@review.employee_profile.company_membership.display_name, admin_probation_path(slug, @review.probation_id)],
+               [@review.title, nil]] %>
