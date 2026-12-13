@@ -2,6 +2,7 @@
 <% profile  = review.employee_profile %>
 <% scores   = review.scores_by_criterion %>
 <% disabled = !editable %>
+<% self_scores = @self_assessment ? @self_assessment.scores_by_criterion : {} %>
 
 <nav class="text-sm text-gray-400 mb-5">
   <% crumbs.each_with_index do |(label, url), i| %>
@@ -57,7 +58,10 @@
                 <p class="text-sm font-medium text-gray-900"><%= c[:label] %></p>
                 <p class="text-xs text-gray-500 mt-0.5"><%= c[:hint] %></p>
               </div>
-              <div class="flex gap-2">
+              <div class="flex items-center gap-2">
+                <% if self_scores[c[:key]] %>
+                  <span class="text-xs text-gray-400 mr-1 whitespace-nowrap" title="<%= review.full_name %>'s own score">Self: <%= self_scores[c[:key]] %></span>
+                <% end %>
                 <% (1..5).each do |n| %>
                   <label class="cursor-pointer">
                     <input type="radio" class="peer sr-only" name="performance_review[scores][<%= c[:key] %>]" value="<%= n %>"
@@ -140,6 +144,19 @@
 
     <%# Side panel %>
     <div class="space-y-4">
+      <% if @self_assessment && @self_assessment_url %>
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+          <h3 class="text-sm font-semibold text-gray-900 mb-1">Self-assessment</h3>
+          <p class="text-sm text-gray-500">Self-score average <span class="font-semibold text-gray-900"><%= @self_assessment.overall_self_score ? format("%.1f", @self_assessment.overall_self_score) : "—" %></span> / 5</p>
+          <%= link_to "Read #{review.full_name}'s self-assessment →", @self_assessment_url,
+                class: "inline-block mt-2 text-sm font-medium text-primary-600 hover:text-primary-700" %>
+        </div>
+      <% else %>
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+          <h3 class="text-sm font-semibold text-gray-900 mb-1">Self-assessment</h3>
+          <p class="text-sm text-gray-500">Not submitted yet.</p>
+        </div>
+      <% end %>
       <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
         <% if @previous_review %>
           <h3 class="text-sm font-semibold text-gray-900 mb-3">Last cycle · <%= @previous_review.review_cycle.name %></h3>

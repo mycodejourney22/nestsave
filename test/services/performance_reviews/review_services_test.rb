@@ -72,7 +72,7 @@ class PerformanceReviews::ReviewServicesTest < ActiveSupport::TestCase
     end
     assert_match "You have 2 reviews to complete by 19 Dec 2026",
                  Notification.find_by(user: @manager, event: "review_cycle_opened").body
-    assert_equal 0, Notification.where(user_id: employee_ids).count
+    assert_equal 0, review_notifications(user_id: employee_ids).count
     assert_enqueued_email_with PerformanceReviewMailer, :cycle_opened,
                                args: [@manager, @cycle, 2, "/studio-a/manager/performance_reviews"]
     assert_no_employee_emails(employee_ids)
@@ -148,7 +148,7 @@ class PerformanceReviews::ReviewServicesTest < ActiveSupport::TestCase
     review.reload
     assert review.submitted?
     assert review.submitted_at.present?
-    assert_equal 0, Notification.where(user: users(:emp_a1)).count
+    assert_equal 0, review_notifications(user: users(:emp_a1)).count
     assert_no_employee_emails([users(:emp_a1).id])
   end
 
@@ -227,16 +227,27 @@ class PerformanceReviews::ReviewServicesTest < ActiveSupport::TestCase
     PerformanceReviews::SignOffService.call(review: review_for(:emp_a1), user: @hr)
     PerformanceReviews::CloseCycleService.call(cycle: @cycle, user: @hr)
 
-    assert_equal 0, Notification.where(user_id: employee_ids).count
+    assert_equal 0, review_notifications(user_id: employee_ids).count
     assert_no_employee_emails(employee_ids)
   end
 
   private
 
+  # Employees DO get their own self-assessment notifications (open, reminder,
+  # sent back). Nothing else from the review feature may reach them.
+  def review_notifications(**where)
+    Notification.where(**where).where.not(event: SelfAssessments::Notifier::EMPLOYEE_EVENTS)
+  end
+
   def assert_no_employee_emails(user_ids)
     emails = User.where(id: user_ids).pluck(:email)
     perform_enqueued_jobs
-    recipients = ActionMailer::Base.deliveries.flat_map(&:to)
+    review_mail = ActionMailer::Base.deliveries.reject { |m| m.subject.to_s.include?("self-assessment") }
+    recipients  = review_mail.flat_map(&:to)
     assert (recipients & emails).empty?, "Employee received a review email: #{recipients & emails}"
+    employee_mail = ActionMailer::Base.deliveries.select { |m| (m.to & emails).any? }
+    employee_mail.each do |m|
+      assert_no_match(/performance|review/i, m.subject.to_s + m.body.encoded, "Employee email mentions the review")
+    end
   end
 end

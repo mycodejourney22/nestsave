@@ -1,0 +1,146 @@
+<%# HR: anonymous company feedback for a cycle. Totals only; nothing for groups under
+    CompanyFeedbackResponse::MIN_GROUP_SIZE responses; comments in random order. %>
+<% card = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<% slug = @current_company.slug %>
+<% r    = @results %>
+<% q    = SelfAssessment::Questions %>
+<% min  = CompanyFeedbackResponse::MIN_GROUP_SIZE %>
+<% input = "rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+
+<div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold text-gray-900">Company feedback</h1>
+    <p class="text-gray-500 text-sm mt-1">Anonymous answers from the self-assessment. Nobody's name is stored with them, and groups of fewer than <%= min %> are never shown.</p>
+  </div>
+  <% if r.enough_overall? %>
+    <%= link_to "Export anonymous rows", company_feedback_admin_review_cycle_path(slug, @cycle, format: :csv),
+          class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2.5 rounded-xl text-sm font-medium shadow-sm" %>
+  <% end %>
+</div>
+
+<div class="border-b border-gray-200 mb-4">
+  <nav class="flex gap-0 -mb-px overflow-x-auto">
+    <% @cycles.each do |c| %>
+      <%= link_to "#{c.name} · #{c.status_label}", company_feedback_admin_review_cycle_path(slug, c),
+            class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors #{c.id == @cycle.id ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}" %>
+    <% end %>
+  </nav>
+</div>
+<%= render "tabs", cycle: @cycle, active: :company_feedback %>
+
+<% if @team_options.any? || r.team_id %>
+  <%= form_with url: company_feedback_admin_review_cycle_path(slug, @cycle), method: :get, class: "flex items-center gap-2 mb-6" do |f| %>
+    <label class="text-sm text-gray-500" for="team_id">Team</label>
+    <%= select_tag :team_id, options_for_select([["Whole company", ""]] + @team_options, r.team_id), class: input %>
+    <%= f.submit "Show", name: nil, class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-3 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+  <% end %>
+<% else %>
+  <p class="text-xs text-gray-500 mb-6">Team results appear only when every team shown, and everyone else together, has at least <%= min %> responses.</p>
+<% end %>
+
+<% unless r.visible? %>
+  <div class="<%= card %> py-16 text-center">
+    <p class="text-sm font-medium text-gray-900">Not enough responses to protect anonymity</p>
+    <p class="text-sm text-gray-500 mt-1">Results appear once at least <%= min %> people<%= " in this group" if r.team_id %> have sent company feedback.</p>
+  </div>
+<% else %>
+  <% enps  = r.enps %>
+  <% delta = r.enps_delta %>
+  <% dist  = r.distribution %>
+  <% peak  = [dist.values.max.to_i, 1].max %>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="<%= card %> p-5">
+      <p class="text-sm text-gray-500">Response rate</p>
+      <p class="mt-2"><span class="text-2xl font-semibold text-gray-900"><%= r.response_rate %>%</span></p>
+      <p class="mt-2 text-sm text-gray-500"><%= r.count %> of <%= r.employee_count %> employees</p>
+    </div>
+    <div class="<%= card %> p-5">
+      <p class="text-sm text-gray-500">eNPS</p>
+      <p class="mt-2 text-2xl font-semibold text-gray-900"><%= enps_label(enps) %></p>
+      <% if delta %>
+        <% up = delta[:change] >= 0 %>
+        <p class="mt-2 text-sm <%= up ? 'text-primary-600' : 'text-red-600' %>"><%= up ? "▲" : "▼" %> <%= delta[:change].abs %> vs <%= delta[:cycle].name %></p>
+      <% else %>
+        <p class="mt-2 text-xs text-gray-400">% promoters (9–10) − % detractors (0–6)</p>
+      <% end %>
+    </div>
+    <div class="<%= card %> p-5">
+      <p class="text-sm text-gray-500">Feels informed</p>
+      <p class="mt-2"><span class="text-2xl font-semibold text-gray-900"><%= r.feels_informed_average || "—" %></span><span class="text-gray-400"> / 5</span></p>
+    </div>
+    <div class="<%= card %> p-5">
+      <p class="text-sm text-gray-500">Sees themselves here next year</p>
+      <% here = r.choice_counts("sees_self_here_next_year") %>
+      <% total_here = here.values.sum %>
+      <p class="mt-2 text-2xl font-semibold text-gray-900"><%= total_here.zero? ? "—" : "#{(here['Yes'] * 100.0 / total_here).round}%" %></p>
+      <p class="mt-2 text-xs text-gray-500"><%= here.map { |k, v| "#{k} #{v}" }.join(" · ") %></p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+    <div class="<%= card %> p-5 lg:col-span-2">
+      <h2 class="text-base font-semibold text-gray-900">How likely to recommend working here</h2>
+      <p class="text-xs text-gray-500 mb-4">Number of people giving each score, 0–10</p>
+      <div class="flex items-end gap-2 h-40">
+        <% dist.each do |score, n| %>
+          <% colour = score >= 9 ? "bg-primary-500" : (score >= 7 ? "bg-gray-300" : "bg-red-300") %>
+          <div class="flex flex-col items-center justify-end h-full flex-1">
+            <span class="text-xs font-semibold text-gray-700 mb-1"><%= n %></span>
+            <div class="w-full rounded-t-md <%= colour %>" style="height: <%= (n * 100.0 / peak).round %>%"
+                 title="<%= score %>: <%= n %>"></div>
+            <span class="text-xs text-gray-500 mt-1.5"><%= score %></span>
+          </div>
+        <% end %>
+      </div>
+      <p class="text-xs text-gray-500 mt-3 flex gap-4">
+        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-red-300 mr-1"></span>Detractors 0–6</span>
+        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-gray-300 mr-1"></span>Passives 7–8</span>
+        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-primary-500 mr-1"></span>Promoters 9–10</span>
+      </p>
+    </div>
+    <div class="<%= card %> p-5">
+      <h2 class="text-base font-semibold text-gray-900 mb-3">Has the tools they need</h2>
+      <% tools = r.choice_counts("has_tools") %>
+      <% tools_total = [tools.values.sum, 1].max %>
+      <div class="space-y-3">
+        <% tools.each do |label, n| %>
+          <div>
+            <div class="flex justify-between text-sm"><span class="text-gray-700"><%= label %></span><span class="font-semibold text-gray-900"><%= n %></span></div>
+            <div class="mt-1 h-1.5 rounded-full bg-gray-100 overflow-hidden"><div class="h-full bg-primary-500 rounded-full" style="width: <%= (n * 100.0 / tools_total).round %>%"></div></div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="<%= card %> p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <h2 class="text-base font-semibold text-gray-900">Comments</h2>
+        <p class="text-xs text-gray-500">Shown in random order.</p>
+      </div>
+      <%= form_with url: company_feedback_admin_review_cycle_path(slug, @cycle), method: :get, class: "flex items-center gap-2" do |f| %>
+        <%= hidden_field_tag :team_id, r.team_id if r.team_id %>
+        <%= search_field_tag :q, r.search, placeholder: "Search comments", class: input, "aria-label": "Search comments" %>
+        <%= f.submit "Search", name: nil, class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-3 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+      <% end %>
+    </div>
+    <div class="space-y-6">
+      <% r.comments.each do |field, list| %>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-900"><%= q.label(field) %> <span class="text-gray-400 font-normal">(<%= list.size %>)</span></h3>
+          <% if list.empty? %>
+            <p class="text-sm text-gray-400 mt-1"><%= r.search ? "No comments match." : "No comments." %></p>
+          <% else %>
+            <ul class="mt-2 space-y-2">
+              <% list.each do |text| %>
+                <li class="rounded-xl bg-gray-50 border border-gray-100 px-4 py-2.5 text-sm text-gray-700"><%= text %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

@@ -4,6 +4,7 @@ module PerformanceReviews
   #   - `employee` role: their team's manager (skipped if the team has none)
   #   - managers / HR / super admins: HR (skipped if no other HR exists)
   # Safe to call again: existing reviews are left untouched.
+  # Also opens everyone's self-assessment (SelfAssessments::OpenService).
   class OpenCycleService
     def self.call(cycle:, user:)
       new(cycle, user).call
@@ -43,9 +44,14 @@ module PerformanceReviews
         end
 
         @cycle.update!(status: :open) if was_draft
+
+        # Every active employee also gets their own self-assessment.
+        @self_assessments = SelfAssessments::OpenService.new(@cycle)
+        @new_self_assessments = @self_assessments.create_missing!
       end
 
       notify_reviewers if was_draft
+      @self_assessments.notify(@new_self_assessments)
       Result.success(created)
     rescue => e
       Result.failure(e.message)

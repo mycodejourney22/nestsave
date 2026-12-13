@@ -1,0 +1,62 @@
+<%# Read-only self-assessment answers. Locals: sa, sections (section keys to show), audience (:employee or :hr).
+    Never includes the company section: those answers are anonymous and not linked to anyone. %>
+<% card   = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<% q      = SelfAssessment::Questions %>
+<% scores = sa.scores_by_criterion %>
+<% notes  = sa.comments_by_criterion %>
+
+<% sections.each do |key| %>
+  <% section = q.section(key) %>
+  <% number  = q::SECTIONS.index(section) + 1 %>
+  <div class="<%= card %> p-6">
+    <h2 class="text-base font-semibold text-gray-900"><%= number %>. <%= section[:title] %></h2>
+    <% if key == "manager" %>
+      <p class="text-xs text-gray-500 mt-1"><%= local_assigns[:audience] == :employee ? SelfAssessment::Questions::HR_ONLY_NOTICE : "Only HR sees this section. The employee's manager does not." %></p>
+    <% end %>
+
+    <dl class="divide-y divide-gray-100 mt-2">
+      <% section[:fields].each do |f| %>
+        <% next if f == "shout_out_reason" && sa.shout_out_employee_profile_id.blank? && sa.shout_out_reason.blank? %>
+        <div class="py-3">
+          <dt class="text-sm font-medium text-gray-900"><%= q.label(f) %></dt>
+          <dd class="text-sm text-gray-700 mt-1"><%= self_assessment_answer(sa, f) %></dd>
+        </div>
+      <% end %>
+    </dl>
+
+    <% if key == "looking_back" %>
+      <div class="mt-4 pt-4 border-t border-gray-100">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-semibold text-gray-900">Self-scores</h3>
+          <p class="text-sm text-gray-500">Average <span class="font-semibold text-primary-600"><%= sa.overall_self_score ? format("%.1f", sa.overall_self_score) : "—" %></span> / 5</p>
+        </div>
+        <div class="divide-y divide-gray-100">
+          <% PerformanceReview::CRITERIA.each do |c| %>
+            <div class="py-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm text-gray-700"><%= c[:label] %></span>
+                <span class="text-sm font-semibold text-gray-900"><%= scores[c[:key]] || "—" %></span>
+              </div>
+              <% if notes[c[:key]].present? %><p class="text-xs text-gray-500 mt-1"><%= notes[c[:key]] %></p><% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <% if (previous_goals = sa.previous_goals) %>
+        <div class="mt-4 pt-4 border-t border-gray-100">
+          <h3 class="text-sm font-semibold text-gray-900">Last year's goals</h3>
+          <div class="mt-2 rounded-xl bg-gray-50 border border-gray-200 px-4 py-3 text-sm text-gray-700"><%= simple_format(previous_goals) %></div>
+          <dl class="divide-y divide-gray-100">
+            <% %w[previous_goals_outcome previous_goals_review].each do |f| %>
+              <div class="py-3">
+                <dt class="text-sm font-medium text-gray-900"><%= q.label(f) %></dt>
+                <dd class="text-sm text-gray-700 mt-1"><%= self_assessment_answer(sa, f) %></dd>
+              </div>
+            <% end %>
+          </dl>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

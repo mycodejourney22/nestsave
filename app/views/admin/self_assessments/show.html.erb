@@ -1,0 +1,55 @@
+<%# HR: every personal section, section 3 included. Company feedback is anonymous and never shown per person. %>
+<% sa = @self_assessment %>
+<% profile = sa.employee_profile %>
+<% slug = @current_company.slug %>
+<div class="max-w-3xl">
+  <nav class="text-sm text-gray-400 mb-5">
+    <%= link_to "Performance reviews", admin_review_cycle_path(slug, sa.review_cycle), class: "hover:text-gray-600" %>
+    <span class="mx-1">/</span><span><%= sa.review_cycle.name %></span>
+    <span class="mx-1">/</span><span class="text-gray-900 font-medium"><%= sa.full_name %>'s self-assessment</span>
+  </nav>
+
+  <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-primary-50 text-primary-700 flex items-center justify-center text-lg font-semibold"><%= initials_for(sa.full_name) %></div>
+      <div>
+        <h1 class="text-xl font-semibold text-gray-900"><%= sa.full_name %></h1>
+        <p class="text-sm text-gray-500 mt-0.5"><%= [profile.job_title, profile.team&.name, "#{sa.review_cycle.name} self-assessment"].compact.join(" · ") %></p>
+      </div>
+    </div>
+    <div class="text-right">
+      <%= self_assessment_status_pill(sa) %>
+      <p class="text-xs text-gray-500 mt-1">
+        <%= sa.submitted? ? "Submitted #{sa.submitted_at&.strftime('%-d %b %Y')}" : "Due #{sa.due_on&.strftime('%-d %b %Y')}" %>
+      </p>
+    </div>
+  </div>
+
+  <% if sa.reopen_note.present? && sa.reopened_at.present? %>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 mb-5 text-sm text-amber-800">
+      <span class="font-semibold">Sent back <%= sa.reopened_at.strftime("%-d %b %Y") %><%= " by #{sa.reopener.full_name}" if sa.reopener %>:</span> <%= sa.reopen_note %>
+    </div>
+  <% end %>
+
+  <% if sa.submitted? %>
+    <div class="space-y-5">
+      <%= render "self_assessments/answers", sa: sa, sections: %w[looking_back wellbeing manager next_year], audience: :hr %>
+    </div>
+  <% else %>
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm py-14 text-center text-sm text-gray-500">
+      <%= sa.full_name %> hasn't submitted their self-assessment yet.
+    </div>
+  <% end %>
+
+  <% if policy(sa).reopen? %>
+    <details class="mt-5 bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+      <summary class="cursor-pointer text-sm font-medium text-gray-700">Send back to <%= sa.full_name %></summary>
+      <%= form_with url: reopen_admin_self_assessment_path(slug, sa), method: :patch, class: "mt-3 space-y-3" do %>
+        <%= label_tag :note, "Note for the employee", class: "block text-sm font-medium text-gray-700" %>
+        <%= text_area_tag :note, nil, rows: 3, required: true, class: SelfAssessmentsHelper::SA_INPUT %>
+        <p class="text-xs text-gray-500">Their anonymous company feedback isn't affected and can't be sent again.</p>
+        <%= submit_tag "Send back as draft", class: "bg-white border border-amber-300 text-amber-800 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer" %>
+      <% end %>
+    </details>
+  <% end %>
+</div>

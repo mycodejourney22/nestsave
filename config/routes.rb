@@ -38,6 +38,11 @@ Rails.application.routes.draw do
       resources :leave_requests, only: [:index, :new, :create, :destroy]
       resources :rotas,          only: [:index, :show]
       resources :payslips,       only: [:index, :show]
+
+      # The employee's OWN self-assessment only. Never add performance reviews here.
+      resources :self_assessments, only: [:index, :edit, :update, :show] do
+        member { patch :submit }
+      end
     end
 
     namespace :admin do
@@ -118,6 +123,8 @@ Rails.application.routes.draw do
           patch :open
           patch :close
           get   :export
+          # Anonymous company feedback: totals only.
+          get   :company_feedback
         end
         resources :hiring_needs, only: [:create, :destroy]
       end
@@ -130,6 +137,11 @@ Rails.application.routes.draw do
           patch :update_follow_up
           patch :remind
         end
+      end
+
+      # Self-assessments: every section, section 3 included. HR only.
+      resources :self_assessments, only: [:show] do
+        member { patch :reopen }
       end
 
       # Probation: HR only. Never add these to the employee namespace.
@@ -229,6 +241,9 @@ Rails.application.routes.draw do
       resources :performance_reviews, only: [:index, :edit, :update] do
         member { patch :submit }
       end
+
+      # Self-assessments: own team's submitted ones, sections 1, 2 and 5 only.
+      resources :self_assessments, only: [:index, :show]
 
       # Probation reviews: own team only. Never add these to the employee namespace.
       resources :probation_reviews, only: [:index, :edit, :update] do

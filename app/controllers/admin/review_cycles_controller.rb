@@ -4,7 +4,7 @@ module Admin
   # Confidential: HR only.
   class ReviewCyclesController < ApplicationController
     before_action :require_hr!
-    before_action :set_cycle, only: [:show, :open, :close, :export]
+    before_action :set_cycle, only: [:show, :open, :close, :export, :company_feedback]
 
     def index
       authorize ReviewCycle.new(company: @current_company)
@@ -29,12 +29,44 @@ module Admin
       @reviews = @reviews.where(employee_profiles: { team_id: @team_filter }) if @team_filter
       @reviews = @reviews.where(status: @status_filter) if @status_filter
       @reviews = @reviews.sort_by { |r| r.full_name.to_s.downcase }
+
+      self_assessments  = @cycle.self_assessments.where(company_id: @current_company.id)
+      @self_assessments = self_assessments.index_by(&:employee_profile_id)
+      @sa_stats = { total: self_assessments.size, submitted: self_assessments.count(&:submitted?) }
+    end
+
+    # Anonymous company feedback: totals only, groups of 5+ only.
+    def company_feedback
+      authorize @cycle, :show?, policy_class: CompanyFeedbackPolicy
+      @cycles  = cycles.recent_first
+      @results = SelfAssessments::CompanyFeedbackResults.new(cycle: @cycle, team_id: params[:team_id], search: params[:q])
+
+      respond_to do |format|
+        format.html do
+          @team_options = @results.selectable_team_ids.map do |id|
+            [id == SelfAssessments::CompanyFeedbackResults::NO_TEAM ? "No team" : @current_company.teams.find_by(id: id)&.name, id]
+          end.select(&:first).sort_by(&:first)
+        end
+        format.csv do
+          authorize @cycle, :export?, policy_class: CompanyFeedbackPolicy
+          unless @results.enough_overall?
+            return redirect_to company_feedback_admin_review_cycle_path(@current_company.slug, @cycle),
+                               alert: "Not enough responses to protect anonymity."
+          end
+          csv = CSV.generate(headers: true) do |out|
+            out << CompanyFeedbackResponse::FIELDS.map { |f| SelfAssessment::Questions.label(f) }
+            @results.csv_rows.each { |row| out << row }
+          end
+          send_data csv, filename: "#{@cycle.name.parameterize}-company-feedback.csv", type: "text/csv"
+        end
+      end
     end
 
     def new
       year   = Date.current.year
       @cycle = ReviewCycle.new(company: @current_company, name: "#{year} Year-end",
                                period_start: Date.new(year, 1, 1), period_end: Date.new(year, 12, 31),
+                               self_assessment_due_on: Date.current + 2.weeks,
                                manager_due_on: Date.current + 3.weeks)
       authorize @cycle
     end
@@ -128,7 +160,7 @@ module Admin
     end
 
     def cycle_params
-      params.require(:review_cycle).permit(:name, :period_start, :period_end, :manager_due_on)
+      params.require(:review_cycle).permit(:name, :period_start, :period_end, :self_assessment_due_on, :manager_due_on)
     end
   end
 end

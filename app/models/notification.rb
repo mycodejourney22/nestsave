@@ -16,6 +16,7 @@ class Notification < ApplicationRecord
     okr_company_objective_activated okr_individual_objective_activated
     probation_review_submitted probation_review_reopened probation_review_reminder
     probation_decision_reminder probation_extended probation_decided probation_cancelled
+    self_assessment_opened self_assessment_reminder self_assessment_reopened self_assessment_submitted
   ].freeze
 
   enum :channel, { email: "email", in_app: "in_app" }

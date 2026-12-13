@@ -21,6 +21,19 @@ module PerformanceReviewForm
   def load_form_context
     @previous_review = @review.previous_review
     @profile         = @review.employee_profile
+    load_self_assessment
+  end
+
+  # The employee's submitted self-assessment for the same cycle, if the
+  # reviewer may read it. Shown as muted "Self: 4" scores and a link.
+  def load_self_assessment
+    sa = SelfAssessmentPolicy.visible_to(@current_membership)
+                             .where(company_id: @current_company.id, review_cycle_id: @review.review_cycle_id,
+                                    employee_profile_id: @review.employee_profile_id)
+                             .submitted.includes(:scores).first
+    return unless sa
+    @self_assessment     = sa
+    @self_assessment_url = self_assessment_link(sa)
   end
 
   def save_review_draft

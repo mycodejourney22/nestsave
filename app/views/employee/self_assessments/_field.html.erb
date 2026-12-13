@@ -1,0 +1,41 @@
+<%# One question. Locals: name, field, question, value, required, colleagues (for :colleague) %>
+<% input_id = name.parameterize(separator: "_") %>
+<div class="py-4" <% if required %>data-self-assessment-form-target="required" data-label="<%= question[:label] %>"<% end %>>
+  <% if question[:type] == :text || question[:type] == :colleague %>
+    <label for="<%= input_id %>" class="block text-sm font-medium text-gray-900 mb-1.5">
+      <%= question[:label] %>
+      <% if required %><span class="text-red-500" title="Needed to submit">*</span><% elsif question[:optional_label] %><span class="text-gray-400 font-normal">(optional)</span><% end %>
+    </label>
+  <% else %>
+    <p class="text-sm font-medium text-gray-900 mb-2">
+      <%= question[:label] %>
+      <% if required %><span class="text-red-500" title="Needed to submit">*</span><% end %>
+    </p>
+  <% end %>
+
+  <% case question[:type] %>
+  <% when :text %>
+    <%= text_area_tag name, value, id: input_id, rows: 3, class: SelfAssessmentsHelper::SA_INPUT,
+          data: { action: "input->self-assessment-form#update" } %>
+  <% when :rating %>
+    <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="<%= question[:label] %>">
+      <%= sa_option_buttons(name: name, options: (1..5).map { |n| [n, n] }, selected: value,
+            data: { action: "change->self-assessment-form#update" }) %>
+    </div>
+    <p class="text-xs text-gray-400 mt-1.5">1 = not at all · 5 = very much</p>
+  <% when :nps %>
+    <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="<%= question[:label] %>">
+      <%= sa_option_buttons(name: name, options: (0..10).map { |n| [n, n] }, selected: value, size: "w-10 h-10",
+            data: { action: "change->self-assessment-form#update" }) %>
+    </div>
+    <p class="text-xs text-gray-400 mt-1.5 flex justify-between max-w-md"><span>0 = not at all likely</span><span>10 = extremely likely</span></p>
+  <% when :choice %>
+    <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="<%= question[:label] %>">
+      <%= sa_option_buttons(name: name, options: SelfAssessment::Questions::CHOICES[field].to_a, selected: value, size: "h-11",
+            data: { action: "change->self-assessment-form#update" }) %>
+    </div>
+  <% when :colleague %>
+    <%= select_tag name, options_for_select(colleagues.map { |p| [p.full_name, p.id] }, value),
+          include_blank: "No one this time", id: input_id, class: SelfAssessmentsHelper::SA_INPUT %>
+  <% end %>
+</div>
