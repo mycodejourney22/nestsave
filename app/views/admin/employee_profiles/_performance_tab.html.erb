@@ -45,12 +45,21 @@
         <p class="text-xs text-gray-500 mb-3"><%= prior ? "Change since last review" : "First scored review" %></p>
         <% now_scores  = current.scores_by_criterion %>
         <% then_scores = prior ? prior.scores_by_criterion : {} %>
+        <% current_sa  = @self_assessments.find { |sa| sa.review_cycle_id == current.review_cycle_id && sa.submitted? } %>
+        <% self_scores = current_sa ? current_sa.scores_by_criterion : {} %>
+        <% if current_sa %>
+          <p class="text-xs text-gray-500 -mt-2 mb-3">Self-score shown alongside; gaps of 2 or more are highlighted.</p>
+        <% end %>
         <div class="divide-y divide-gray-100">
           <% PerformanceReview::CRITERIA.each do |c| %>
-            <% a = now_scores[c[:key]]; b = then_scores[c[:key]] %>
-            <div class="flex items-center justify-between py-2">
+            <% a = now_scores[c[:key]]; b = then_scores[c[:key]]; mine = self_scores[c[:key]] %>
+            <% big_gap = a && mine && (a - mine).abs >= 2 %>
+            <div class="flex items-center justify-between py-2 <%= 'bg-amber-50 -mx-2 px-2 rounded-lg' if big_gap %>">
               <span class="text-sm text-gray-700"><%= c[:label] %></span>
               <span class="flex items-center gap-2">
+                <% if current_sa %>
+                  <span class="text-xs <%= big_gap ? 'text-amber-700 font-semibold' : 'text-gray-400' %>" title="Self-score">Self: <%= mine || "—" %></span>
+                <% end %>
                 <span class="text-sm font-semibold text-gray-900"><%= a || "—" %></span>
                 <span class="text-xs w-6 text-right">
                   <% if a && b && a > b %><span class="text-primary-600">▲<%= a - b %></span>
@@ -102,5 +111,38 @@
         <% end %>
       <% end %>
     </div>
+  </div>
+<% end %>
+
+<%# Self-assessment history: each year's, alongside the manager's reviews. %>
+<% unless @own_profile %>
+  <div class="<%= card %> p-5 mt-6">
+    <h2 class="text-base font-semibold text-gray-900 mb-4">Self-assessment history</h2>
+    <% if @self_assessments.empty? %>
+      <p class="text-sm text-gray-400">No self-assessments on record yet.</p>
+    <% else %>
+      <div class="space-y-3">
+        <% @self_assessments.reverse_each do |sa| %>
+          <% review = @performance_reviews.find { |r| r.review_cycle_id == sa.review_cycle_id } %>
+          <%= link_to admin_self_assessment_path(@current_company.slug, sa),
+                class: "block rounded-xl border border-gray-200 hover:border-gray-300 p-4 grid grid-cols-1 md:grid-cols-4 gap-4 transition-colors" do %>
+            <div>
+              <p class="text-sm font-semibold text-gray-900"><%= sa.review_cycle.name %></p>
+              <p class="text-xs text-gray-500 mt-0.5"><%= sa.submitted? ? "Submitted #{sa.submitted_at&.strftime('%-d %b %Y')}" : (sa.review_cycle.closed? ? "Not submitted" : sa.status_label) %></p>
+              <p class="mt-2 text-sm text-gray-500">Self <span class="text-xl font-semibold text-gray-900"><%= sa.overall_self_score ? format("%.1f", sa.overall_self_score) : "—" %></span>
+                <% if review&.overall_score %><span class="ml-2">Manager <span class="font-semibold text-gray-900"><%= review_score(review.overall_score) %></span></span><% end %></p>
+            </div>
+            <div class="md:col-span-2">
+              <p class="text-xs font-semibold text-gray-900 mb-1">Goals for next year</p>
+              <p class="text-sm text-gray-700"><%= sa.submitted? ? (sa.goals.presence&.truncate(200) || "—") : "—" %></p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-gray-900 mb-1">Support needed</p>
+              <p class="text-sm text-gray-700"><%= sa.submitted? ? (sa.support_needed.presence&.truncate(160) || "—") : "—" %></p>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 <% end %>

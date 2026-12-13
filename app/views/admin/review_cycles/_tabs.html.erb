@@ -1,0 +1,8 @@
+<%# Sub-tabs for a cycle: the staff overview and the anonymous company feedback. Locals: cycle, active %>
+<% slug = @current_company.slug %>
+<div class="flex gap-2 mb-6">
+  <% [["Overview", admin_review_cycle_path(slug, cycle), :overview],
+      ["Company feedback", company_feedback_admin_review_cycle_path(slug, cycle), :company_feedback]].each do |label, url, key| %>
+    <%= link_to label, url, class: "px-3.5 py-1.5 rounded-xl text-sm font-medium #{key == active ? 'bg-gray-900 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:border-gray-300'}" %>
+  <% end %>
+</div>

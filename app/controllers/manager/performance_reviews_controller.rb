@@ -44,5 +44,6 @@ module Manager
 
     def review_edit_path         = edit_manager_performance_review_path(@current_company.slug, @review)
     def review_after_submit_path = manager_performance_reviews_path(@current_company.slug)
+    def self_assessment_link(sa) = manager_self_assessment_path(@current_company.slug, sa)
   end
 end

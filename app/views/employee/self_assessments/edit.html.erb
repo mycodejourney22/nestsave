@@ -1,0 +1,219 @@
+<%# Employee: own self-assessment form, one section per step. Saves a draft on every step.
+    Must never load, link to or mention the manager's performance review. %>
+<% sa       = @self_assessment %>
+<% slug     = @current_company.slug %>
+<% card     = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<% q        = SelfAssessment::Questions %>
+<% sections = q::SECTIONS %>
+<% last     = sections.size %>
+<% scores   = sa.scores_by_criterion %>
+<% comments = sa.comments_by_criterion %>
+<% required = q::SUBMIT_REQUIRED %>
+<% feedback = @company_feedback || {} %>
+
+<nav class="text-sm text-gray-400 mb-5">
+  <%= link_to "My self-assessment", employee_self_assessments_path(slug), class: "hover:text-gray-600" %>
+  <span class="mx-1">/</span><span class="text-gray-900 font-medium"><%= sa.review_cycle.name %></span>
+</nav>
+
+<div class="max-w-3xl" data-controller="self-assessment-form">
+  <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+    <div>
+      <h1 class="text-2xl font-semibold text-gray-900">Your <%= sa.review_cycle.name %> self-assessment</h1>
+      <p class="text-sm text-gray-500 mt-1">Please complete it by <%= sa.due_on&.strftime("%-d %b %Y") %>. Your answers are saved each time you move between sections.</p>
+    </div>
+    <%= self_assessment_status_pill(sa) %>
+  </div>
+
+  <div class="rounded-2xl border border-primary-100 bg-primary-50 px-5 py-4 mb-5 text-sm text-primary-800">
+    <%= q::PRIVACY_NOTICE %>
+  </div>
+
+  <% if sa.draft? && sa.reopen_note.present? && sa.reopened_at.present? %>
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 mb-5 text-sm text-amber-800">
+      <span class="font-semibold">Sent back by HR:</span> <%= sa.reopen_note %>
+    </div>
+  <% end %>
+
+  <%= form_with url: employee_self_assessment_path(slug, sa, step: @step), method: :patch, local: true,
+        id: "self-assessment-form", class: "space-y-5" do %>
+    <%= hidden_field_tag :step, @step %>
+
+    <%# Progress: buttons save this step first. On the last step they're plain links so
+        the anonymous answers are never sent with a draft save. %>
+    <div class="<%= card %> p-4">
+      <div class="flex items-center justify-between mb-3">
+        <p class="text-sm font-medium text-gray-900">Section <%= @step %> of <%= last %></p>
+        <p class="text-xs text-gray-500" data-self-assessment-form-target="progress"></p>
+      </div>
+      <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden mb-3">
+        <div class="h-full bg-primary-500 rounded-full" style="width: <%= (@step * 100 / last) %>%"></div>
+      </div>
+      <ol class="flex flex-wrap gap-2">
+        <% sections.each_with_index do |s, i| %>
+          <% n = i + 1 %>
+          <% classes = "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium border #{n == @step ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}" %>
+          <li>
+            <% if @step == last %>
+              <%= link_to "#{n}. #{s[:title]}", edit_employee_self_assessment_path(slug, sa, step: n), class: classes %>
+            <% else %>
+              <button type="submit" name="go_to" value="<%= n %>" class="<%= classes %>"><%= n %>. <%= s[:title] %></button>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    </div>
+
+    <% case @section[:key] %>
+    <% when "looking_back" %>
+      <div class="<%= card %> p-6">
+        <h2 class="text-base font-semibold text-gray-900">1. <%= @section[:title] %></h2>
+        <div class="divide-y divide-gray-100">
+          <% @section[:fields].each do |f| %>
+            <%= render "field", name: "self_assessment[#{f}]", field: f, question: q::PERSONAL[f], value: sa[f],
+                  required: required.include?(f), colleagues: [] %>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="<%= card %> p-6">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="text-base font-semibold text-gray-900">Rate yourself on each area <span class="text-red-500">*</span></h3>
+            <p class="text-sm text-gray-500 mt-0.5">1 = well below expectations · 3 = meets expectations · 5 = outstanding</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-gray-400">Your average</p>
+            <p class="text-2xl font-semibold text-primary-600" data-self-assessment-form-target="average"><%= sa.overall_self_score ? format("%.1f", sa.overall_self_score) : "—" %></p>
+          </div>
+        </div>
+        <div class="divide-y divide-gray-100 mt-2">
+          <% PerformanceReview::CRITERIA.each do |c| %>
+            <fieldset class="py-4" data-self-assessment-form-target="required" data-label="Self-score: <%= c[:label] %>">
+              <legend class="sr-only"><%= c[:label] %></legend>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-gray-900"><%= c[:label] %></p>
+                  <p class="text-xs text-gray-500 mt-0.5"><%= c[:hint] %></p>
+                </div>
+                <div class="flex gap-2">
+                  <%= sa_option_buttons(name: "self_assessment[scores][#{c[:key]}][score]", options: (1..5).map { |n| [n, n] },
+                        selected: scores[c[:key]],
+                        data: { self_assessment_form_target: "score", action: "change->self-assessment-form#update" }) %>
+                </div>
+              </div>
+              <%= text_field_tag "self_assessment[scores][#{c[:key]}][comment]", comments[c[:key]],
+                    placeholder: "Comment (optional)", "aria-label": "Comment on #{c[:label]} (optional)",
+                    class: "#{SelfAssessmentsHelper::SA_INPUT} mt-3" %>
+            </fieldset>
+          <% end %>
+        </div>
+      </div>
+
+      <% if (previous_goals = sa.previous_goals) %>
+        <div class="<%= card %> p-6">
+          <h3 class="text-base font-semibold text-gray-900">Last year's goals</h3>
+          <div class="mt-2 rounded-xl bg-gray-50 border border-gray-200 px-4 py-3 text-sm text-gray-700"><%= simple_format(previous_goals) %></div>
+          <div class="divide-y divide-gray-100">
+            <%= render "field", name: "self_assessment[previous_goals_outcome]", field: "previous_goals_outcome",
+                  question: q::PERSONAL["previous_goals_outcome"], value: sa.previous_goals_outcome, required: true, colleagues: [] %>
+            <%= render "field", name: "self_assessment[previous_goals_review]", field: "previous_goals_review",
+                  question: q::PERSONAL["previous_goals_review"], value: sa.previous_goals_review, required: false, colleagues: [] %>
+          </div>
+        </div>
+      <% end %>
+
+    <% when "wellbeing", "manager", "next_year" %>
+      <div class="<%= card %> p-6">
+        <h2 class="text-base font-semibold text-gray-900"><%= @step %>. <%= @section[:title] %></h2>
+        <% if @section[:key] == "manager" %>
+          <div class="mt-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 flex items-center gap-2">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+            <span><%= q::HR_ONLY_NOTICE %></span>
+          </div>
+        <% end %>
+        <div class="divide-y divide-gray-100">
+          <% @section[:fields].each do |f| %>
+            <%= render "field", name: "self_assessment[#{f}]", field: f, question: q::PERSONAL[f], value: sa[f],
+                  required: required.include?(f), colleagues: @colleagues %>
+          <% end %>
+        </div>
+      </div>
+
+    <% when "company" %>
+      <% if sa.company_feedback_submitted? %>
+        <div class="rounded-2xl border border-gray-200 bg-gray-50 p-6 text-sm text-gray-600">
+          <h2 class="text-base font-semibold text-gray-900 mb-1"><%= @step %>. <%= @section[:title] %></h2>
+          You've already sent your company feedback anonymously. Because it isn't linked to you, it can't be changed or sent again.
+        </div>
+      <% else %>
+        <div class="rounded-2xl border border-gray-200 bg-gray-50 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-semibold text-gray-900"><%= @step %>. <%= @section[:title] %></h2>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-gray-900 px-3 py-1 text-xs font-semibold text-white">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+              Anonymous
+            </span>
+          </div>
+          <p class="text-sm text-gray-600 mt-2">
+            These answers are stored without your name and only shown to HR as company totals. This section is optional, but it really helps.
+            They're only sent when you submit, so if you leave this page first you'll need to fill them in again.
+          </p>
+          <div class="divide-y divide-gray-200">
+            <% q::COMPANY.each do |f, question| %>
+              <%= render "field", name: "company_feedback[#{f}]", field: f, question: question, value: feedback[f],
+                    required: false, colleagues: [] %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <%# Summary before submitting %>
+      <div class="<%= card %> p-6">
+        <h2 class="text-base font-semibold text-gray-900">Ready to submit?</h2>
+        <% if @missing.any? %>
+          <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p class="font-medium">Still needed before you can submit:</p>
+            <ul class="list-disc ml-5 mt-1">
+              <% @missing.each do |m| %><li><%= m %></li><% end %>
+            </ul>
+          </div>
+        <% else %>
+          <p class="text-sm text-gray-600 mt-2">Everything that's needed is filled in.</p>
+        <% end %>
+        <% unless sa.company_feedback_submitted? %>
+          <p class="text-sm text-gray-600 mt-3"><%= q::ANONYMOUS_SEND_NOTICE %></p>
+        <% end %>
+        <p class="text-sm text-gray-600 mt-1">Once submitted, your answers are read-only unless HR sends them back to you.</p>
+      </div>
+    <% end %>
+
+    <%# What's missing on this page (JS only; the summary above works without it) %>
+    <div class="hidden rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800" data-self-assessment-form-target="missing"></div>
+
+    <div class="flex flex-wrap justify-between gap-3">
+      <div>
+        <% if @step > 1 %>
+          <% if @step == last %>
+            <%= link_to "← Back", edit_employee_self_assessment_path(slug, sa, step: @step - 1),
+                  class: "inline-block bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium shadow-sm" %>
+          <% else %>
+            <button type="submit" name="go_to" value="<%= @step - 1 %>"
+                    class="bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium shadow-sm">← Back</button>
+          <% end %>
+        <% end %>
+      </div>
+      <div class="flex gap-3">
+        <% if @step < last %>
+          <button type="submit" class="bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium shadow-sm">Save draft</button>
+          <button type="submit" name="go_to" value="<%= @step + 1 %>"
+                  class="bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold">Save and continue →</button>
+        <% else %>
+          <button type="submit" formaction="<%= submit_employee_self_assessment_path(slug, sa) %>"
+                  data-turbo-confirm="Submit your self-assessment? <%= sa.company_feedback_submitted? ? '' : q::ANONYMOUS_SEND_NOTICE %>"
+                  class="bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold">Submit self-assessment</button>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

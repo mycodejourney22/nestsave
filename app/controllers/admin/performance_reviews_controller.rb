@@ -62,6 +62,7 @@ module Admin
 
     def review_edit_path        = edit_admin_performance_review_path(@current_company.slug, @review)
     def review_after_submit_path = admin_review_cycle_path(@current_company.slug, @review.review_cycle_id)
+    def self_assessment_link(sa) = admin_self_assessment_path(@current_company.slug, sa)
 
     def redirect_back_to_review(result, notice)
       if result.success?

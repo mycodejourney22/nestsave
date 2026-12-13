@@ -1,0 +1,59 @@
+<%# Employee: own self-assessments only. %>
+<% card = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<% slug = @current_company.slug %>
+
+<div class="max-w-3xl">
+  <h1 class="text-2xl font-semibold text-gray-900">My self-assessment</h1>
+  <p class="text-gray-500 text-sm mt-1 mb-6">Once a year, look back on your year, tell us how things are going and plan the year ahead.</p>
+
+  <% if @current %>
+    <div class="<%= card %> p-6 mb-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-gray-500">This year</p>
+          <h2 class="text-lg font-semibold text-gray-900 mt-0.5"><%= @current.review_cycle.name %></h2>
+          <p class="text-sm text-gray-600 mt-1">
+            <% if @current.submitted? %>
+              Submitted <%= @current.submitted_at&.strftime("%-d %b %Y") %>.
+            <% else %>
+              Please complete it by <span class="font-semibold"><%= @current.due_on&.strftime("%-d %b %Y") %></span>.
+            <% end %>
+          </p>
+        </div>
+        <%= self_assessment_status_pill(@current) %>
+      </div>
+      <% if @current.draft? && @current.reopened_at.present? && @current.reopen_note.present? %>
+        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <span class="font-semibold">Sent back by HR:</span> <%= @current.reopen_note %>
+        </div>
+      <% end %>
+      <div class="mt-5">
+        <% if policy(@current).edit? %>
+          <%= link_to (@current.not_started? ? "Start your self-assessment" : "Continue"), edit_employee_self_assessment_path(slug, @current),
+                class: "inline-block bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold" %>
+        <% else %>
+          <%= link_to "View your answers", employee_self_assessment_path(slug, @current),
+                class: "inline-block bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-medium shadow-sm" %>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <div class="<%= card %> py-12 text-center text-sm text-gray-500 mb-6">There's no self-assessment open right now.</div>
+  <% end %>
+
+  <div class="<%= card %> p-6">
+    <h2 class="text-base font-semibold text-gray-900 mb-3">Past years</h2>
+    <% if @past.empty? %>
+      <p class="text-sm text-gray-400">None yet.</p>
+    <% else %>
+      <div class="divide-y divide-gray-100">
+        <% @past.each do |sa| %>
+          <%= link_to employee_self_assessment_path(slug, sa), class: "flex items-center justify-between py-3 hover:bg-gray-50/60 -mx-2 px-2 rounded-lg" do %>
+            <span class="text-sm font-medium text-gray-900"><%= sa.review_cycle.name %></span>
+            <span class="text-sm text-gray-500">Submitted <%= sa.submitted_at&.strftime("%-d %b %Y") %> →</span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

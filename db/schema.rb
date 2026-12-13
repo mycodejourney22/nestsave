@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_13_090003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -127,6 +127,24 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
     t.integer "candidate_retention_months", default: 6, null: false
     t.index ["deleted_at"], name: "index_companies_on_deleted_at"
     t.index ["slug"], name: "index_companies_on_slug", unique: true
+  end
+
+  create_table "company_feedback_responses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "review_cycle_id", null: false
+    t.uuid "company_id", null: false
+    t.uuid "team_id"
+    t.integer "recommend_score"
+    t.text "recommend_reason"
+    t.text "likes_most"
+    t.text "likes_least"
+    t.string "has_tools"
+    t.text "tools_missing"
+    t.text "management_suggestions"
+    t.integer "feels_informed"
+    t.string "sees_self_here_next_year"
+    t.index ["company_id"], name: "index_company_feedback_responses_on_company_id"
+    t.index ["review_cycle_id"], name: "index_company_feedback_responses_on_review_cycle_id"
+    t.index ["team_id"], name: "index_company_feedback_responses_on_team_id"
   end
 
   create_table "company_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -699,6 +717,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
     t.datetime "deleted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "self_assessment_due_on"
     t.index ["company_id", "name"], name: "index_review_cycles_on_company_and_name", unique: true, where: "(deleted_at IS NULL)"
     t.index ["company_id"], name: "index_review_cycles_on_company_id"
     t.index ["deleted_at"], name: "index_review_cycles_on_deleted_at"
@@ -784,6 +803,62 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
     t.index ["status"], name: "index_savings_plans_on_status"
   end
 
+  create_table "self_assessment_scores", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "self_assessment_id", null: false
+    t.string "criterion", null: false
+    t.integer "score", null: false
+    t.text "comment"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["self_assessment_id", "criterion"], name: "index_self_assessment_scores_on_assessment_and_criterion", unique: true
+    t.index ["self_assessment_id"], name: "index_self_assessment_scores_on_self_assessment_id"
+  end
+
+  create_table "self_assessments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "review_cycle_id", null: false
+    t.uuid "company_id", null: false
+    t.uuid "employee_profile_id", null: false
+    t.string "status", default: "not_started", null: false
+    t.datetime "submitted_at"
+    t.datetime "reopened_at"
+    t.uuid "reopened_by"
+    t.text "reopen_note"
+    t.boolean "company_feedback_submitted", default: false, null: false
+    t.text "standout_moment"
+    t.text "proudest_work"
+    t.text "learned"
+    t.text "biggest_challenge"
+    t.text "frustrations"
+    t.text "do_differently"
+    t.text "previous_goals_review"
+    t.string "previous_goals_outcome"
+    t.string "workload"
+    t.integer "role_clarity"
+    t.integer "feels_recognised"
+    t.integer "work_life_balance"
+    t.text "outside_work_note"
+    t.integer "manager_support"
+    t.string "feedback_frequency"
+    t.text "manager_one_thing"
+    t.uuid "shout_out_employee_profile_id"
+    t.text "shout_out_reason"
+    t.text "goals"
+    t.text "skills_to_develop"
+    t.text "career_direction"
+    t.string "interested_in_more_responsibility"
+    t.text "support_needed"
+    t.text "discuss_in_one_to_one"
+    t.decimal "overall_self_score", precision: 3, scale: 2
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["company_id", "status"], name: "index_self_assessments_on_company_id_and_status"
+    t.index ["company_id"], name: "index_self_assessments_on_company_id"
+    t.index ["employee_profile_id"], name: "index_self_assessments_on_employee_profile_id"
+    t.index ["review_cycle_id", "employee_profile_id"], name: "index_self_assessments_on_cycle_and_profile", unique: true
+    t.index ["review_cycle_id"], name: "index_self_assessments_on_review_cycle_id"
+  end
+
   create_table "teams", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "company_id", null: false
     t.string "name", null: false
@@ -861,6 +936,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
   add_foreign_key "bank_details", "employee_profiles"
   add_foreign_key "bank_details", "users", column: "recorded_by"
   add_foreign_key "candidates", "companies"
+  add_foreign_key "company_feedback_responses", "companies"
+  add_foreign_key "company_feedback_responses", "review_cycles"
+  add_foreign_key "company_feedback_responses", "teams"
   add_foreign_key "company_memberships", "companies"
   add_foreign_key "company_memberships", "teams"
   add_foreign_key "company_memberships", "users"
@@ -949,6 +1027,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_10_120001) do
   add_foreign_key "salary_histories", "users", column: "changed_by"
   add_foreign_key "savings_plans", "company_memberships"
   add_foreign_key "savings_plans", "users", column: "approved_by"
+  add_foreign_key "self_assessment_scores", "self_assessments"
+  add_foreign_key "self_assessments", "companies"
+  add_foreign_key "self_assessments", "employee_profiles"
+  add_foreign_key "self_assessments", "employee_profiles", column: "shout_out_employee_profile_id"
+  add_foreign_key "self_assessments", "review_cycles"
+  add_foreign_key "self_assessments", "users", column: "reopened_by"
   add_foreign_key "teams", "companies"
   add_foreign_key "transactions", "company_memberships"
   add_foreign_key "withdrawal_requests", "company_memberships"

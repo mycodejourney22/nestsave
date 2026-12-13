@@ -1,0 +1,33 @@
+<%# Manager: own team's submitted self-assessments. %>
+<% card = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<% slug = @current_company.slug %>
+<h1 class="text-2xl font-semibold text-gray-900">Self-assessments</h1>
+<p class="text-gray-500 text-sm mt-1 mb-6">What your team said about their year and their plans. Read them before writing your reviews. You'll see them once they're submitted.</p>
+
+<div class="<%= card %> overflow-hidden">
+  <% if @self_assessments.empty? %>
+    <div class="py-14 text-center text-sm text-gray-400">No submitted self-assessments from your team yet.</div>
+  <% else %>
+    <table class="min-w-full">
+      <thead>
+        <tr class="bg-gray-50/70 border-b border-gray-100">
+          <% ["Employee", "Cycle", "Self-score", "Submitted"].each do |h| %>
+            <th class="text-left px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-gray-400"><%= h %></th>
+          <% end %>
+          <th class="px-5 py-3.5"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @self_assessments.each do |sa| %>
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-5 py-3.5 text-sm font-medium text-gray-900"><%= sa.full_name %></td>
+            <td class="px-5 py-3.5 text-sm text-gray-600"><%= sa.review_cycle.name %></td>
+            <td class="px-5 py-3.5 text-sm font-semibold text-gray-900"><%= sa.overall_self_score ? format("%.1f", sa.overall_self_score) : "—" %></td>
+            <td class="px-5 py-3.5 text-sm text-gray-600"><%= sa.submitted_at&.strftime("%-d %b %Y") %></td>
+            <td class="px-5 py-3.5 text-right text-sm font-medium"><%= link_to "Read", manager_self_assessment_path(slug, sa), class: "text-primary-600 hover:text-primary-700" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>

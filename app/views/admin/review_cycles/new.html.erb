@@ -25,11 +25,17 @@
         <%= f.date_field :period_end, class: input, required: true %>
       </div>
     </div>
-    <div>
-      <%= f.label :manager_due_on, "Managers' deadline", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
-      <%= f.date_field :manager_due_on, class: input, required: true %>
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <%= f.label :self_assessment_due_on, "Self-assessments due", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+        <%= f.date_field :self_assessment_due_on, class: input, required: true %>
+      </div>
+      <div>
+        <%= f.label :manager_due_on, "Managers' deadline", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+        <%= f.date_field :manager_due_on, class: input, required: true %>
+      </div>
     </div>
-    <p class="text-xs text-gray-500">The cycle is created as a draft. Opening it creates a review for every active employee and notifies their reviewers.</p>
+    <p class="text-xs text-gray-500">The cycle is created as a draft. Opening it creates a review for every active employee and notifies their reviewers. Each employee also gets a self-assessment, due before the managers' deadline so managers can read it first.</p>
     <div class="flex justify-end gap-3">
       <%= link_to "Cancel", admin_review_cycles_path(@current_company.slug), class: "px-4 py-2.5 text-sm font-medium text-gray-600" %>
       <%= f.submit "Create cycle", class: "bg-primary-500 hover:bg-primary-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold cursor-pointer" %>

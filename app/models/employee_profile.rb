@@ -15,6 +15,7 @@ class EmployeeProfile < ApplicationRecord
   has_many :performance_reviews,  -> { kept }, dependent: :destroy
   # Confidential: HR and the reviewing manager only.
   has_many :probations,           -> { kept }, dependent: :destroy
+  has_many :self_assessments,     -> { kept }, dependent: :destroy
 
   EMPLOYMENT_TYPES = %w[full_time part_time contractor].freeze
 

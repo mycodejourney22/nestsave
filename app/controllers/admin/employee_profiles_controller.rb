@@ -188,12 +188,19 @@ module Admin
     # Confidential: HR only (enforced by require_hr!). HR can't see their own reviews.
     def load_performance_reviews
       @own_profile = @membership.user_id == current_user.id
+      @self_assessments = []
       return @performance_reviews = [] if @own_profile
 
       @performance_reviews = PerformanceReviewPolicy.visible_to(@current_membership)
                                .where(employee_profile_id: @profile.id)
                                .includes(:review_cycle, :reviewer, :signer, :scores)
                                .chronological.to_a
+      # Each year's self-assessment, alongside the manager's review.
+      @self_assessments = SelfAssessmentPolicy.visible_to(@current_membership)
+                            .where(company_id: @current_company.id, employee_profile_id: @profile.id)
+                            .where(review_cycles: { deleted_at: nil })
+                            .includes(:review_cycle, :scores)
+                            .chronological.to_a
     end
 
     # Confidential: HR only (enforced by require_hr!). HR can't see their own probation.
