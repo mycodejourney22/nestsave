@@ -4,7 +4,7 @@ module Admin
   # Confidential: HR only.
   class ReviewCyclesController < ApplicationController
     before_action :require_hr!
-    before_action :set_cycle, only: [:show, :open, :close, :export, :company_feedback]
+    before_action :set_cycle, only: [:show, :open, :close, :open_self_assessments, :export, :company_feedback]
 
     def index
       authorize ReviewCycle.new(company: @current_company)
@@ -33,6 +33,7 @@ module Admin
       self_assessments  = @cycle.self_assessments.where(company_id: @current_company.id)
       @self_assessments = self_assessments.index_by(&:employee_profile_id)
       @sa_stats = { total: self_assessments.size, submitted: self_assessments.count(&:submitted?) }
+      @sa_missing = @cycle.open? ? SelfAssessments::OpenService.new(@cycle).missing_profiles.size : 0
     end
 
     # Anonymous company feedback: totals only, groups of 5+ only.
@@ -98,6 +99,26 @@ module Admin
       result = PerformanceReviews::CloseCycleService.call(cycle: @cycle, user: current_user)
       if result.success?
         redirect_to admin_review_cycle_path(@current_company.slug, @cycle), notice: "Cycle closed."
+      else
+        redirect_to admin_review_cycle_path(@current_company.slug, @cycle), alert: result.error
+      end
+    end
+
+    # For a cycle that's already open: sets the self-assessment deadline and
+    # gives every active employee without one a self-assessment. The managers'
+    # reviews are left exactly as they are.
+    def open_self_assessments
+      authorize @cycle
+      result = SelfAssessments::OpenForCycleService.call(cycle: @cycle, user: current_user,
+                                                          due_on: params[:self_assessment_due_on],
+                                                          manager_due_on: params[:manager_due_on])
+      if result.success?
+        notice = if result.value.zero?
+                   "Self-assessment deadline saved. Everyone already had a self-assessment."
+                 else
+                   "#{result.value} #{'self-assessment'.pluralize(result.value)} opened and staff notified. Managers' reviews are unchanged."
+                 end
+        redirect_to admin_review_cycle_path(@current_company.slug, @cycle), notice: notice
       else
         redirect_to admin_review_cycle_path(@current_company.slug, @cycle), alert: result.error
       end

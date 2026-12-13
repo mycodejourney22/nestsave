@@ -4,7 +4,9 @@ module SelfAssessments
   # existing self-assessments are left alone and nobody is notified twice.
   #
   # Called from PerformanceReviews::OpenCycleService: `create_missing!` inside its
-  # transaction, then `notify` once it has committed.
+  # transaction, then `notify` once it has committed. HR can also run it on a
+  # cycle that's already open (SelfAssessments::OpenForCycleService), e.g. one
+  # opened before self-assessments existed, or for staff who joined since.
   class OpenService
     def self.call(cycle:)
       new(cycle).call
@@ -24,10 +26,15 @@ module SelfAssessments
       Result.failure(e.message)
     end
 
+    # Active staff who don't have a self-assessment in this cycle yet.
+    def missing_profiles
+      existing = SelfAssessment.where(review_cycle_id: @cycle.id).pluck(:employee_profile_id).to_set
+      eligible_profiles.reject { |p| existing.include?(p.id) }
+    end
+
     # Returns the self-assessments it created.
     def create_missing!
-      existing = SelfAssessment.where(review_cycle_id: @cycle.id).pluck(:employee_profile_id).to_set
-      eligible_profiles.reject { |p| existing.include?(p.id) }.map do |profile|
+      missing_profiles.map do |profile|
         @cycle.self_assessments.create!(company_id: @company.id, employee_profile_id: profile.id,
                                         status: "not_started")
       end

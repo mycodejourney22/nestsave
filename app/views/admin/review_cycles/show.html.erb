@@ -43,6 +43,53 @@
   </div>
 <% end %>
 
+<%# Self-assessments on a cycle that's already open: none yet (cycle opened before the
+    feature), or staff who joined since. Never touches the managers' reviews. %>
+<% if policy(@cycle).open_self_assessments? %>
+  <% first_time = @sa_stats[:total].zero? %>
+  <% if @sa_missing.positive? %>
+    <div class="rounded-2xl border border-primary-200 bg-primary-50 px-5 py-4 mb-6">
+      <p class="text-sm font-semibold text-primary-900">
+        <%= first_time ? "Self-assessments aren't open for this cycle yet" : "#{@sa_missing} active #{'employee'.pluralize(@sa_missing)} #{@sa_missing == 1 ? "doesn't" : "don't"} have a self-assessment yet" %>
+      </p>
+      <p class="text-sm text-primary-800 mt-1">
+        <%= first_time ? "Open them now for all #{@sa_missing} active staff." : "Usually people who joined after the cycle opened." %>
+        Each person is notified with the deadline. Managers' reviews, including ones already submitted, stay exactly as they are.
+      </p>
+      <%= form_with url: open_self_assessments_admin_review_cycle_path(slug, @cycle), method: :patch,
+            class: "flex flex-wrap items-end gap-3 mt-3",
+            data: { turbo_confirm: "Open self-assessments for #{@sa_missing} #{'person'.pluralize(@sa_missing)}? They'll each be notified." } do %>
+        <div>
+          <%= label_tag :self_assessment_due_on, "Self-assessments due", class: "block text-xs font-medium text-primary-900 mb-1" %>
+          <% suggested = [@cycle.self_assessment_due_on, Date.current + 7].compact.max %>
+          <%= date_field_tag :self_assessment_due_on, suggested, min: Date.current, required: true, class: input %>
+        </div>
+        <div>
+          <%= label_tag :manager_due_on, "Managers' deadline", class: "block text-xs font-medium text-primary-900 mb-1" %>
+          <%= date_field_tag :manager_due_on, [@cycle.manager_due_on, suggested + 1].max, min: Date.current + 1, required: true, class: input %>
+        </div>
+        <%= submit_tag (first_time ? "Open self-assessments" : "Add #{@sa_missing} missing"),
+              class: "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer" %>
+        <p class="text-xs text-primary-800 basis-full">
+          Self-assessments must be due before the managers' deadline, so managers can read them first.
+          Moving the managers' deadline later only changes the date: submitted reviews stay submitted.
+        </p>
+      <% end %>
+    </div>
+  <% elsif !first_time %>
+    <details class="mb-6 text-sm">
+      <summary class="cursor-pointer text-gray-500 hover:text-gray-700">Change the deadlines (self-assessments <%= @cycle.self_assessment_due_on&.strftime("%-d %b %Y") %>, managers <%= @cycle.manager_due_on.strftime("%-d %b %Y") %>)</summary>
+      <%= form_with url: open_self_assessments_admin_review_cycle_path(slug, @cycle), method: :patch, class: "flex flex-wrap items-end gap-3 mt-3" do %>
+        <%= date_field_tag :self_assessment_due_on, @cycle.self_assessment_due_on, min: Date.current,
+              required: true, class: input, "aria-label": "Self-assessments due" %>
+        <%= date_field_tag :manager_due_on, @cycle.manager_due_on, min: Date.current + 1,
+              required: true, class: input, "aria-label": "Managers' deadline" %>
+        <%= submit_tag "Save deadlines", class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+      <% end %>
+    </details>
+  <% end %>
+<% end %>
+
 <%# Stat cards %>
 <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
   <div class="<%= card %> p-5">
