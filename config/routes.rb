@@ -122,6 +122,7 @@ Rails.application.routes.draw do
         member do
           patch :open
           patch :close
+          patch :open_self_assessments
           get   :export
           # Anonymous company feedback: totals only.
           get   :company_feedback
