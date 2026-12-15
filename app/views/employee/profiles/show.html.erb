@@ -54,6 +54,20 @@
         <p class="text-sm text-gray-900"><%= @profile.department&.name || "—" %></p>
       </div>
       <div>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-wide mb-0.5">Team</p>
+        <p class="text-sm text-gray-900"><%= @line.me&.team || "—" %></p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-wide mb-0.5">Reports to</p>
+        <p class="text-sm text-gray-900">
+          <% if @line.manager %>
+            <%= link_to @line.manager.name, organisation_root_path(@current_company.slug), class: "text-primary-700 hover:underline" %>
+          <% else %>
+            <%= @line.owner? ? "Nobody (owner)" : "Ask HR" %>
+          <% end %>
+        </p>
+      </div>
+      <div>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-wide mb-0.5">Employment type</p>
         <p class="text-sm text-gray-900"><%= @profile.employment_type_label %></p>
       </div>

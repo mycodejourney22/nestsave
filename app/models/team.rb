@@ -25,4 +25,15 @@ class Team < ApplicationRecord
            .find_by(team_id: id)
            &.user
   end
+
+  # An HR admin or super admin picked as this team's manager. They keep their
+  # role, so they aren't the team's `manager`: HR handles its leave and reviews.
+  # Nil when the team has a real team manager.
+  def hr_manager_membership
+    return if new_record? || manager
+
+    company.company_memberships.active
+           .where(role: %w[hr_admin super_admin], team_id: id)
+           .includes(:user).order(:created_at, :id).first
+  end
 end

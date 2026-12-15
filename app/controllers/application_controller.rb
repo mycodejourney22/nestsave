@@ -71,6 +71,12 @@ class ApplicationController < ActionController::Base
     end
   end
 
+  # Only a super admin can make someone a super admin.
+  def authorize_role!(membership, role)
+    return if role.blank? || policy(membership).assign_role?(role)
+    raise Pundit::NotAuthorizedError, "not allowed to assign this role"
+  end
+
   def user_not_authorized
     redirect_to root_path, alert: "You are not authorised to perform this action."
   end

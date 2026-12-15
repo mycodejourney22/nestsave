@@ -1,0 +1,13 @@
+<%# Locals: column (OrgChart::Chart::Column), offset (extra levels of indent) %>
+<ul class="divide-y divide-gray-100">
+  <% column.rows.each do |person, depth| %>
+    <li class="flex items-center gap-3 pr-3 py-3 <%= org_row_indent(depth + offset) %> <%= "bg-primary-50" if person.equal?(@me) %>"
+        <% if person.equal?(@me) %>aria-current="true"<% end %>>
+      <%= org_avatar person, org_avatar_kind(person, @chart), size: "w-8 h-8 text-xs" %>
+      <%= render "person", person: person %>
+    </li>
+  <% end %>
+</ul>
+<% if column.rows.empty? %>
+  <p class="px-3 py-3 text-sm text-gray-500">Nobody in this team yet.</p>
+<% end %>

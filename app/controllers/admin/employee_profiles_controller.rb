@@ -115,6 +115,7 @@ module Admin
 
     def deactivate
       membership = @profile.company_membership
+      authorize membership, :update?
       if membership.active?
         membership.deactivate!
         redirect_to admin_employee_profiles_path(@current_company.slug),
@@ -127,6 +128,7 @@ module Admin
 
     def reactivate
       membership = @profile.company_membership
+      authorize membership, :update?
       if membership.suspended?
         membership.reactivate!
         redirect_to admin_employee_profile_path(@current_company.slug, @profile),
@@ -145,14 +147,18 @@ module Admin
     def update
       @teams      = @current_company.teams.active.order(:name)
       @membership = @profile.company_membership
+      # A super admin's submitted role is ignored below, so HR can still edit their profile.
+      authorize_role!(@membership, params.dig(:company_membership, :role)) unless @membership.super_admin?
 
       ActiveRecord::Base.transaction do
         if params.dig(:user, :full_name).present?
           @membership.user&.update!(full_name: params[:user][:full_name].strip)
         end
 
+        # A super admin's role is never changed from here: the form has no
+        # "Super admin" option, so a submitted role would demote them.
         new_role = params.dig(:company_membership, :role)
-        if new_role.present? && CompanyMembership::ROLES.include?(new_role)
+        if new_role.present? && !@membership.super_admin? && CompanyMembership::ROLES.include?(new_role)
           @membership.update!(role: new_role)
         end
 
@@ -175,6 +181,8 @@ module Admin
 
       redirect_to admin_employee_profile_path(@current_company.slug, @profile),
                   notice: "Employee updated."
+    rescue Pundit::NotAuthorizedError
+      user_not_authorized
     rescue ActiveRecord::RecordInvalid => e
       @profile.errors.add(:base, e.message) unless @profile.errors.any?
       render :edit, status: :unprocessable_entity

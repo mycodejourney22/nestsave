@@ -58,6 +58,7 @@ module Leave
                           .active
                           .team_manager
                           .includes(:user)
+                          .order(:created_at, :id) # the same manager the organogram shows
                           .find_by(team_id: @profile.team_id)
 
       reviewers = if studio_manager

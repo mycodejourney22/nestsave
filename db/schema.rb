@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_13_090003) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_15_090002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -125,7 +125,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_13_090003) do
     t.boolean "careers_page_enabled", default: false, null: false
     t.text "careers_intro"
     t.integer "candidate_retention_months", default: 6, null: false
+    t.uuid "owner_membership_id"
     t.index ["deleted_at"], name: "index_companies_on_deleted_at"
+    t.index ["owner_membership_id"], name: "index_companies_on_owner_membership_id"
     t.index ["slug"], name: "index_companies_on_slug", unique: true
   end
 
@@ -164,10 +166,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_13_090003) do
     t.datetime "invitation_accepted_at"
     t.uuid "team_id"
     t.string "leaving_reason"
+    t.uuid "reports_to_id"
     t.index ["company_id"], name: "index_company_memberships_on_company_id"
     t.index ["deleted_at"], name: "index_company_memberships_on_deleted_at"
     t.index ["invitation_token"], name: "index_company_memberships_on_invitation_token", unique: true, where: "(invitation_token IS NOT NULL)"
     t.index ["invited_email"], name: "index_company_memberships_on_invited_email"
+    t.index ["reports_to_id"], name: "index_company_memberships_on_reports_to_id"
     t.index ["role"], name: "index_company_memberships_on_role"
     t.index ["status"], name: "index_company_memberships_on_status"
     t.index ["team_id"], name: "index_company_memberships_on_team_id"
@@ -703,7 +707,7 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_13_090003) do
     t.index ["company_id", "status"], name: "index_probations_on_company_id_and_status"
     t.index ["company_id"], name: "index_probations_on_company_id"
     t.index ["employee_profile_id"], name: "index_probations_on_employee_profile_id"
-    t.index ["employee_profile_id"], name: "index_probations_one_open_per_employee", unique: true, where: "(((status)::text = ANY ((ARRAY['in_progress'::character varying, 'extended'::character varying])::text[])) AND (deleted_at IS NULL))"
+    t.index ["employee_profile_id"], name: "index_probations_one_open_per_employee", unique: true, where: "(((status)::text = ANY (ARRAY[('in_progress'::character varying)::text, ('extended'::character varying)::text])) AND (deleted_at IS NULL))"
   end
 
   create_table "review_cycles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -936,10 +940,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_13_090003) do
   add_foreign_key "bank_details", "employee_profiles"
   add_foreign_key "bank_details", "users", column: "recorded_by"
   add_foreign_key "candidates", "companies"
+  add_foreign_key "companies", "company_memberships", column: "owner_membership_id", on_delete: :nullify
   add_foreign_key "company_feedback_responses", "companies"
   add_foreign_key "company_feedback_responses", "review_cycles"
   add_foreign_key "company_feedback_responses", "teams"
   add_foreign_key "company_memberships", "companies"
+  add_foreign_key "company_memberships", "company_memberships", column: "reports_to_id", on_delete: :nullify
   add_foreign_key "company_memberships", "teams"
   add_foreign_key "company_memberships", "users"
   add_foreign_key "company_memberships", "users", column: "invited_by"

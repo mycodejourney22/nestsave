@@ -1,0 +1,18 @@
+<%# Organogram: every member sees this. Only use OrgChart::Person here, never a membership or profile. %>
+
+<div class="mb-7">
+  <h1 class="text-2xl font-semibold text-gray-900">Organogram</h1>
+  <p class="text-gray-500 text-sm mt-1">Who everyone reports to at <%= @current_company.name %></p>
+</div>
+
+<%= render "my_line" %>
+
+<section aria-labelledby="whole_company">
+  <div class="flex items-baseline justify-between gap-4 mb-4">
+    <h2 id="whole_company" class="text-base font-semibold text-gray-900">Whole company</h2>
+    <p id="people_count" class="text-sm text-gray-500 whitespace-nowrap"><%= pluralize(@chart.size, "person") %></p>
+  </div>
+
+  <%= render "boxes" %>
+  <%= render "list" %>
+</section>

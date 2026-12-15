@@ -85,7 +85,7 @@
           <%= link_to "Edit profile",
                 edit_admin_employee_profile_path(@current_company.slug, @profile),
                 class: "inline-flex items-center gap-1.5 bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-3.5 py-2 rounded-xl text-sm font-medium transition-colors shadow-sm" %>
-          <% unless @is_former %>
+          <% if !@is_former && policy(@membership).update? %>
           <% if @membership.suspended? %>
             <%= button_to "Reactivate",
                   reactivate_admin_employee_profile_path(@current_company.slug, @profile),

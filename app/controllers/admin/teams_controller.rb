@@ -70,6 +70,12 @@ module Admin
         existing.update!(team_id: nil, role: :employee)
       end
 
+      # HR admins and super admins keep their role, so only the link is removed.
+      @current_company.company_memberships
+                      .where(role: %w[hr_admin super_admin], team_id: team.id)
+                      .where.not(id: membership_id.presence)
+                      .find_each { |m| m.update!(team_id: nil) }
+
       return if membership_id.blank?
 
       membership = @current_company.company_memberships.active.find(membership_id)

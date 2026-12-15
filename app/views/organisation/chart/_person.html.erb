@@ -1,0 +1,10 @@
+<%# Locals: person (OrgChart::Person), detail (optional, instead of the job title) %>
+<div class="min-w-0">
+  <p class="text-sm font-semibold text-gray-900 leading-snug break-words">
+    <%= person.name %>
+    <% if person.equal?(@me) %><%= org_you_badge %><% end %>
+  </p>
+  <% if (text = local_assigns[:detail] || org_job_title(person, @chart)) %>
+    <p class="text-xs text-gray-500 leading-snug break-words"><%= text %></p>
+  <% end %>
+</div>
