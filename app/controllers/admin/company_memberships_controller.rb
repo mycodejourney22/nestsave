@@ -83,7 +83,9 @@ module Admin
       render :new, status: :unprocessable_entity
     end
 
-    def edit; end
+    def edit
+      authorize @membership, :update?
+    end
 
     def destroy
       unless @membership.cancellable?
@@ -112,6 +114,9 @@ module Admin
     end
 
     def update
+      authorize @membership, :update?
+      authorize_role!(@membership, edit_membership_params[:role])
+
       if @membership.update(edit_membership_params)
         redirect_to admin_company_memberships_path(@current_company.slug),
                     notice: "Member updated."

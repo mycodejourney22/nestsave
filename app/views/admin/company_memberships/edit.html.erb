@@ -43,7 +43,7 @@
           <%= f.label :role, "Role", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
           <%= f.select :role,
                 [["Employee", "employee"], ["Team Manager", "team_manager"],
-                 ["HR Admin", "hr_admin"], ["Super Admin", "super_admin"]],
+                 ["HR Admin", "hr_admin"], ["Super Admin", "super_admin"]].select { |_, role| policy(@membership).assign_role?(role) },
                 {},
                 class: "block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 transition bg-white" %>
         </div>
