@@ -151,8 +151,10 @@ module Admin
           @membership.user&.update!(full_name: params[:user][:full_name].strip)
         end
 
+        # A super admin's role is never changed from here: the form has no
+        # "Super admin" option, so a submitted role would demote them.
         new_role = params.dig(:company_membership, :role)
-        if new_role.present? && CompanyMembership::ROLES.include?(new_role)
+        if new_role.present? && !@membership.super_admin? && CompanyMembership::ROLES.include?(new_role)
           @membership.update!(role: new_role)
         end
 
