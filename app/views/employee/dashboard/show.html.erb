@@ -46,6 +46,30 @@
   <% end %>
 </div>
 
+<%# ── Your manager ─────────────────────────────────────────────── %>
+<% unless @line.owner? %>
+  <div id="your_manager" class="bg-white rounded-2xl border border-gray-200 shadow-sm px-6 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <% if @line.manager %>
+        <%= org_avatar @line.manager, :manager %>
+      <% end %>
+      <div class="min-w-0">
+        <p class="text-xs text-gray-500">Your manager</p>
+        <p class="text-sm font-semibold text-gray-900"><%= @line.manager&.name || "Ask HR" %></p>
+        <% if @line.manager && (title = org_job_title(@line.manager, @line.chart)) %>
+          <p class="text-xs text-gray-500"><%= title %></p>
+        <% end %>
+      </div>
+    </div>
+    <div class="flex items-center gap-4">
+      <% if @line.manager_email.present? %>
+        <%= mail_to @line.manager_email, "Email #{@line.manager.first_name}", class: "text-sm font-semibold text-primary-700 hover:underline" %>
+      <% end %>
+      <%= link_to "View organogram", organisation_root_path(@current_company.slug), class: "text-sm font-medium text-primary-700 hover:underline" %>
+    </div>
+  </div>
+<% end %>
+
 <%# ── Self-assessment due (own only) ─────────────────────────── %>
 <% if (due_sa = self_assessment_due(@current_membership)) %>
   <div class="bg-white rounded-2xl border border-primary-200 shadow-sm px-6 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">

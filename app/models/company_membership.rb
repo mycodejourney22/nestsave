@@ -3,6 +3,9 @@ class CompanyMembership < ApplicationRecord
   belongs_to :company
   belongs_to :inviter, class_name: "User", foreign_key: :invited_by, optional: true
   belongs_to :team, optional: true
+  # Optional exception set by HR, for display on the organogram only. It never
+  # decides who approves leave or writes reviews. See OrgChart::ManagerResolver.
+  belongs_to :reports_to, class_name: "CompanyMembership", optional: true
 
   has_one  :employee_profile,   dependent: :destroy
   has_many :savings_plans,       -> { kept }, dependent: :destroy
@@ -31,6 +34,8 @@ class CompanyMembership < ApplicationRecord
     conditions: -> { where(deleted_at: nil) },
     message: "is already a member of this company"
   }, if: -> { user_id.present? }
+  # Only checked when it changes, so a manager can still leave or be suspended.
+  validate :reports_to_is_allowed, if: -> { reports_to_id.present? && will_save_change_to_reports_to_id? }
 
   scope :active,          -> { kept.where(status: "active") }
   scope :hr_admins,       -> { kept.where(role: "hr_admin") }
@@ -101,6 +106,18 @@ class CompanyMembership < ApplicationRecord
 
   def display_initials
     display_name.split.first(2).map { |w| w[0].upcase }.join
+  end
+
+  def reports_to_is_allowed
+    if reports_to_id == id
+      errors.add(:base, "#{display_name} can't report to themselves.")
+    elsif !CompanyMembership.active.exists?(id: reports_to_id, company_id: company_id)
+      errors.add(:base, "Choose someone who is active in this company.")
+    elsif OrgChart::Owner.for(company)&.id == id
+      errors.add(:base, "#{display_name} is the owner, so they report to nobody.")
+    elsif OrgChart::ManagerResolver.loop_if?(membership: self, reports_to_id: reports_to_id)
+      errors.add(:base, "#{display_name} can't report to someone who already reports to them, directly or through a team.")
+    end
   end
 
   def probation_should_end?

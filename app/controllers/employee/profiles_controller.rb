@@ -9,6 +9,7 @@ module Employee
       @bank_detail          = @profile&.bank_details&.find_by(active: true)
       @employment_histories = @profile&.employment_histories&.ordered || []
       @documents            = @profile&.documents&.kept&.order(created_at: :desc) || []
+      @line                 = OrgChart::MyLine.new(@current_membership, @current_company)
     end
   end
 end

@@ -1,6 +1,9 @@
 class Company < ApplicationRecord
   has_many :company_memberships, -> { kept }, dependent: :destroy
   has_many :users, through: :company_memberships
+  # Who is at the top of the organogram when there are several super admins.
+  # Nil means the default: see OrgChart::Owner.
+  belongs_to :owner_membership, class_name: "CompanyMembership", optional: true
   has_many :departments,  -> { kept }, dependent: :destroy
   has_many :teams,        -> { kept }, dependent: :destroy
   has_many :leave_types,  dependent: :destroy
@@ -21,6 +24,8 @@ class Company < ApplicationRecord
   validates :careers_intro, length: { maximum: 2_000 }
   validates :timezone,      presence: true, inclusion: { in: ActiveSupport::TimeZone.all.map(&:name) }
 
+  validate :owner_is_an_active_super_admin, if: -> { owner_membership_id.present? && will_save_change_to_owner_membership_id? }
+
   before_validation :generate_slug, if: -> { slug.blank? && name.present? }
 
   scope :active, -> { kept.where(active: true) }
@@ -30,6 +35,11 @@ class Company < ApplicationRecord
   end
 
   private
+
+  def owner_is_an_active_super_admin
+    return if CompanyMembership.active.super_admin.exists?(id: owner_membership_id, company_id: id)
+    errors.add(:base, "The owner must be an active super admin in this company.")
+  end
 
   def generate_slug
     self.slug = name.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")

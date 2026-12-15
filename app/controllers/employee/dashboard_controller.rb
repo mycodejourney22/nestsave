@@ -6,6 +6,7 @@ module Employee
       @profile        = @current_membership.employee_profile
       @current_salary = @profile&.current_salary
       @current_team   = @profile&.team
+      @line           = OrgChart::MyLine.new(@current_membership, @current_company)
 
       # Leave balances — build for all active annual leave types,
       # falling back to LeaveBalance.new for types with no DB record yet

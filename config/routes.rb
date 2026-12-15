@@ -191,6 +191,11 @@ Rails.application.routes.draw do
         resources :interviews,        only: [:create, :update, :destroy]
       end
 
+      # Organogram exceptions: HR only.
+      resources :reporting_lines, only: [:index, :update] do
+        collection { patch :set_owner } # super admin only
+      end
+
       resources :employee_profiles, only: [:index, :show, :edit, :update] do
         collection do
           get  :new_former
@@ -207,6 +212,11 @@ Rails.application.routes.draw do
         resources :emergency_contacts,   only: [:index, :new, :create, :edit, :update, :destroy]
         resources :employee_references,  only: [:index, :new, :create, :edit, :update]
       end
+    end
+
+    # Organogram: visible to every member. Only the fields in OrgChart::Person.
+    namespace :organisation do
+      root to: "chart#show"
     end
 
     # OKRs: super admin, HR and managers only. Never add these to the employee namespace.

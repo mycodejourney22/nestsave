@@ -134,6 +134,9 @@ module Admin
       # Probations — HR only (confidential): overdue reviews, unread reports, decisions due
       add_probation_actions(actions) if @current_membership&.hr_or_above?
 
+      # Teams with staff but no team manager — HR only
+      add_team_manager_action(actions) if @current_membership&.hr_or_above?
+
       # New job applications to review — HR only (CVs are personal data)
       if @current_membership&.hr_or_above?
         new_apps = JobApplication.kept.where(company_id: @current_company.id, stage: "new")
@@ -218,6 +221,19 @@ module Admin
         description: "Objectives & key results", sub: period.name,
         time: krs.maximum(:updated_at), approvable: false,
         action_label: "View", action_path: okrs_root_path(@current_company.slug, period_id: period.id)
+      }
+    end
+
+    def add_team_manager_action(actions)
+      teams = OrgChart::Review.new(@current_company).teams_without_manager.map(&:team)
+      return if teams.empty?
+
+      actions << {
+        type: :hr, priority: :low, record: nil,
+        name: "#{teams.size} #{'team'.pluralize(teams.size)} #{teams.one? ? 'has' : 'have'} no manager",
+        description: teams.map(&:name).to_sentence, sub: "Reporting lines",
+        time: teams.map(&:updated_at).min, approvable: false,
+        action_label: "Check", action_path: admin_reporting_lines_path(@current_company.slug)
       }
     end
 

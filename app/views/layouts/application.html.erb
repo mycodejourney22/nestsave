@@ -147,6 +147,15 @@
           <% end %>
         <% end %>
 
+        <%# ── Organisation — visible to all ── %>
+        <p class="px-3 pt-5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-white/30">Organisation</p>
+
+        <%= link_to organisation_root_path(@current_company.slug),
+              class: nav_link_class(organisation_root_path(@current_company.slug)) do %>
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3.75h6v4.5H9v-4.5zM3 15.75h6v4.5H3v-4.5zM15 15.75h6v4.5h-6v-4.5zM12 8.25V12M6 15.75V12h12v3.75"/></svg>
+          <span>Organogram</span>
+        <% end %>
+
         <%# ── HR & Payroll — hr_admin and above ── %>
         <% if @current_membership&.hr_or_above? %>
           <p class="px-3 pt-5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-white/30">People</p>
@@ -155,6 +164,16 @@
                 class: nav_link_class(admin_employee_profiles_path(@current_company.slug)) do %>
             <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
             <span>Employees</span>
+          <% end %>
+
+          <% lines_to_check = reporting_lines_to_check_count %>
+          <%= link_to admin_reporting_lines_path(@current_company.slug),
+                class: nav_link_class(admin_reporting_lines_path(@current_company.slug)) do %>
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3.75h6v4.5H9v-4.5zM3 15.75h6v4.5H3v-4.5zM15 15.75h6v4.5h-6v-4.5zM12 8.25V12M6 15.75V12h12v3.75"/></svg>
+            <span class="flex-1">Reporting lines</span>
+            <% if lines_to_check.positive? %>
+              <span class="ml-auto rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-semibold text-amber-900"><%= lines_to_check %></span>
+            <% end %>
           <% end %>
 
           <%# Confidential: HR only %>
