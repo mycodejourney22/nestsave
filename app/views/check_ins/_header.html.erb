@@ -1,0 +1,29 @@
+<%# Title, tabs and the "View as" notice. Locals: tab, subtitle %>
+<% slug = @current_company.slug %>
+<div class="mb-5">
+  <h1 class="text-2xl font-semibold text-gray-900">Check-ins</h1>
+  <p class="text-gray-500 text-sm mt-1"><%= subtitle %></p>
+</div>
+<div class="border-b border-gray-200 mb-6">
+  <nav class="flex gap-0 -mb-px overflow-x-auto">
+    <% tabs = [] %>
+    <%# The owner reports to nobody, so has none of their own. %>
+    <% tabs << ["mine", "My check-ins", check_ins_root_path(slug)] if tab == "mine" || OrgChart::Owner.for(@current_company)&.id != @current_membership.id %>
+    <% tabs << ["team", "My team", check_ins_team_index_path(slug)] if tab == "team" || check_ins_team_link?(@current_membership) %>
+    <% tabs << ["tracker", "Tracker", check_ins_tracker_path(slug)] if @current_membership.hr_or_above? %>
+    <% tabs.each do |key, label, url| %>
+      <%= link_to label, url,
+            class: "whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors #{tab == key ? 'border-primary-500 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'}" %>
+    <% end %>
+  </nav>
+</div>
+<% if check_in_preview? %>
+  <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 mb-5 text-sm text-amber-800">
+    Check-ins are view-only while you preview another role.
+  </div>
+<% end %>
+<% unless @current_company.check_ins_enabled? %>
+  <div class="rounded-2xl border border-gray-200 bg-gray-50 px-5 py-3 mb-5 text-sm text-gray-600">
+    Check-ins are turned off. Past ones can still be read.
+  </div>
+<% end %>

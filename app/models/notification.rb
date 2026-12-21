@@ -17,6 +17,9 @@ class Notification < ApplicationRecord
     probation_review_submitted probation_review_reopened probation_review_reminder
     probation_decision_reminder probation_extended probation_decided probation_cancelled
     self_assessment_opened self_assessment_reminder self_assessment_reopened self_assessment_submitted
+    check_in_opened check_in_reassigned check_in_reminder check_in_missed
+    check_in_logged check_in_updated check_in_unconfirmed check_in_disputed
+    check_in_requested check_in_monthly_report
   ].freeze
 
   enum :channel, { email: "email", in_app: "in_app" }

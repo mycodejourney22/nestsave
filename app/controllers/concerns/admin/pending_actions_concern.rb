@@ -137,6 +137,9 @@ module Admin
       # Teams with staff but no team manager — HR only
       add_team_manager_action(actions) if @current_membership&.hr_or_above?
 
+      # Monthly check-ins — missed and disputed for super admins, no manager for HR
+      add_check_in_actions(actions) if @current_membership&.hr_or_above?
+
       # New job applications to review — HR only (CVs are personal data)
       if @current_membership&.hr_or_above?
         new_apps = JobApplication.kept.where(company_id: @current_company.id, stage: "new")
@@ -235,6 +238,31 @@ module Admin
         time: teams.map(&:updated_at).min, approvable: false,
         action_label: "Check", action_path: admin_reporting_lines_path(@current_company.slug)
       }
+    end
+
+    def add_check_in_actions(actions)
+      return unless @current_company.check_ins_enabled?
+      tracker = check_ins_tracker_path(@current_company.slug)
+      action  = { type: :check_in, record: nil, sub: "Monthly check-ins", approvable: false, action_label: "View", action_path: tracker }
+
+      if @current_membership.super_admin?
+        visible = CheckInPolicy.visible_to(@current_membership)
+        missed  = visible.missed.for_month(Date.current.prev_month)
+        if (count = missed.count).positive?
+          actions << action.merge(priority: :medium, name: "#{count} #{'check-in'.pluralize(count)} missed last month",
+                                  description: "Not logged by the end of the month", time: missed.maximum(:missed_at))
+        end
+        if (count = visible.disputed.count).positive?
+          actions << action.merge(priority: :medium, name: "#{count} #{'check-in'.pluralize(count)} disputed",
+                                  description: "The report says it isn't right", time: visible.disputed.minimum(:disputed_at))
+        end
+      else
+        count = CheckIns::ReportingLines.new(@current_company).without_manager_ids.size
+        return if count.zero?
+        actions << action.merge(priority: :medium, name: "#{count} #{'person'.pluralize(count)} with no manager for check-ins",
+                                description: "The company has no owner for them to report to", time: Time.current,
+                                action_label: "Check", action_path: admin_reporting_lines_path(@current_company.slug))
+      end
     end
 
     def add_probation_actions(actions)

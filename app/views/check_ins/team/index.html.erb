@@ -1,0 +1,69 @@
+<%# My direct reports this month, as their manager. %>
+<% slug = @current_company.slug %>
+<% card = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<% primary = "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" %>
+<% secondary = "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium" %>
+<%= render "check_ins/header", tab: "team", subtitle: "Hold at least one check-in a month with each person who reports to you." %>
+
+<% if @people.empty? %>
+  <div class="<%= card %> py-14 text-center text-sm text-gray-500">Nobody reports to you at the moment.</div>
+<% else %>
+  <% if @total.positive? %>
+    <% days_left = (@month.end_of_month - Date.current).to_i %>
+    <div class="mb-6">
+      <p class="text-sm font-medium text-gray-700">
+        <%= @done %> of <%= @total %> done for <%= @month.strftime("%B") %> · <%= days_left.zero? ? "last day" : "#{pluralize(days_left, 'day')} left" %>
+      </p>
+      <div class="mt-2 h-1.5 rounded-full bg-gray-200 overflow-hidden">
+        <div class="h-full bg-primary-500" style="width: <%= (@done * 100.0 / @total).round %>%"></div>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @late.any? %>
+    <section class="rounded-2xl border border-red-200 bg-red-50 px-6 py-4 mb-6">
+      <h2 class="text-sm font-semibold text-red-800">Missed in <%= @late.first.month_name %></h2>
+      <p class="text-sm text-red-700 mt-0.5">If you held these, you can log them until <%= @late.first.last_held_on.strftime("%-d %B") %>.</p>
+      <ul class="mt-2 space-y-1">
+        <% @late.each do |check_in| %>
+          <li class="text-sm"><%= link_to "Log #{check_in.report_name}'s check-in", edit_check_ins_check_in_path(slug, check_in), class: "font-semibold text-red-800 underline" %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <% @people.each do |person| %>
+      <% check_in = @by_report[person.id] %>
+      <% previous = @previous[person.id] %>
+      <article class="<%= card %> p-6 flex flex-col">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-base font-semibold text-gray-900"><%= person.display_name %></h2>
+            <p class="text-sm text-gray-500"><%= person.job_title.presence || "No job title" %></p>
+          </div>
+          <%= check_in ? check_in_badge(check_in) : check_in_pill("Not due this month", "bg-gray-100 text-gray-600") %>
+        </div>
+        <p class="text-sm text-gray-500 mt-3">
+          Last check-in: <%= (held = check_in&.held_on || previous&.held_on) ? check_in_date(held) : "none yet" %>
+        </p>
+        <% if previous %>
+          <div class="mt-4 rounded-xl bg-gray-50 px-4 py-3">
+            <p class="text-xs font-semibold text-gray-500">Agreed actions from <%= previous.month_name %></p>
+            <p class="mt-1 text-sm text-gray-900 whitespace-pre-line break-words"><%= previous.agreed_actions %></p>
+          </div>
+        <% end %>
+        <% if check_in %>
+          <div class="mt-auto pt-5 flex flex-wrap gap-2">
+            <% if policy(check_in).log? %>
+              <%= link_to "Log check-in", edit_check_ins_check_in_path(slug, check_in), class: primary %>
+            <% elsif !check_in.due? %>
+              <%= link_to "View", check_ins_check_in_path(slug, check_in), class: secondary %>
+              <%= link_to "Edit", edit_check_ins_check_in_path(slug, check_in), class: secondary if policy(check_in).update? %>
+            <% end %>
+          </div>
+        <% end %>
+      </article>
+    <% end %>
+  </div>
+<% end %>

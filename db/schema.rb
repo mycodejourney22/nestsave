@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_15_090002) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_21_090002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pgcrypto"
   enable_extension "plpgsql"
@@ -109,6 +109,47 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_090002) do
     t.index ["retain_until"], name: "index_candidates_on_retain_until"
   end
 
+  create_table "check_in_reminders", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "check_in_id"
+    t.string "kind", null: false
+    t.date "sent_on", null: false
+    t.datetime "created_at", null: false
+    t.index ["check_in_id", "kind", "sent_on"], name: "index_check_in_reminders_once_a_day", unique: true, where: "(check_in_id IS NOT NULL)"
+    t.index ["company_id", "kind", "sent_on"], name: "index_check_in_reminders_company_once_a_day", unique: true, where: "(check_in_id IS NULL)"
+    t.index ["company_id"], name: "index_check_in_reminders_on_company_id"
+  end
+
+  create_table "check_ins", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "company_id", null: false
+    t.uuid "manager_membership_id", null: false
+    t.uuid "report_membership_id", null: false
+    t.date "month", null: false
+    t.string "status", default: "due", null: false
+    t.date "held_on"
+    t.string "format"
+    t.text "going_well"
+    t.text "blockers"
+    t.text "feedback_given"
+    t.text "recognition_given"
+    t.text "agreed_actions"
+    t.text "private_note"
+    t.uuid "key_result_ids", default: [], null: false, array: true
+    t.datetime "logged_at"
+    t.uuid "logged_by"
+    t.datetime "confirmed_at"
+    t.datetime "disputed_at"
+    t.text "dispute_note"
+    t.datetime "missed_at"
+    t.text "cancelled_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "deleted_at"
+    t.index ["company_id", "month", "status"], name: "index_check_ins_on_company_id_and_month_and_status"
+    t.index ["manager_membership_id", "month"], name: "index_check_ins_on_manager_membership_id_and_month"
+    t.index ["report_membership_id", "month"], name: "index_check_ins_one_per_report_per_month", unique: true, where: "(deleted_at IS NULL)"
+  end
+
   create_table "companies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.string "slug", null: false
@@ -126,6 +167,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_090002) do
     t.text "careers_intro"
     t.integer "candidate_retention_months", default: 6, null: false
     t.uuid "owner_membership_id"
+    t.integer "check_in_reminder_day", default: 20, null: false
+    t.boolean "check_ins_enabled", default: true, null: false
+    t.date "check_ins_start_on"
     t.index ["deleted_at"], name: "index_companies_on_deleted_at"
     t.index ["owner_membership_id"], name: "index_companies_on_owner_membership_id"
     t.index ["slug"], name: "index_companies_on_slug", unique: true
@@ -940,6 +984,12 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_15_090002) do
   add_foreign_key "bank_details", "employee_profiles"
   add_foreign_key "bank_details", "users", column: "recorded_by"
   add_foreign_key "candidates", "companies"
+  add_foreign_key "check_in_reminders", "check_ins"
+  add_foreign_key "check_in_reminders", "companies"
+  add_foreign_key "check_ins", "companies"
+  add_foreign_key "check_ins", "company_memberships", column: "manager_membership_id"
+  add_foreign_key "check_ins", "company_memberships", column: "report_membership_id"
+  add_foreign_key "check_ins", "users", column: "logged_by"
   add_foreign_key "companies", "company_memberships", column: "owner_membership_id", on_delete: :nullify
   add_foreign_key "company_feedback_responses", "companies"
   add_foreign_key "company_feedback_responses", "review_cycles"

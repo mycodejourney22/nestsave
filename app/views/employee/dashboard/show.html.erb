@@ -70,6 +70,8 @@
   </div>
 <% end %>
 
+<%= render "check_ins/dashboard_cards" %>
+
 <%# ── Self-assessment due (own only) ─────────────────────────── %>
 <% if (due_sa = self_assessment_due(@current_membership)) %>
   <div class="bg-white rounded-2xl border border-primary-200 shadow-sm px-6 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">

@@ -156,6 +156,19 @@
           <span>Organogram</span>
         <% end %>
 
+        <%# Monthly check-ins: everyone's own, plus their team and the tracker %>
+        <%= link_to check_ins_root_path(@current_company.slug),
+              class: nav_link_class(check_ins_root_path(@current_company.slug)) do %>
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3h5.25M21 12c0 4.142-4.03 7.5-9 7.5a10.6 10.6 0 01-3.2-.49L3.75 20.25l1.4-3.74A6.9 6.9 0 013 12c0-4.142 4.03-7.5 9-7.5s9 3.358 9 7.5z"/></svg>
+          <span>Check-ins</span>
+        <% end %>
+        <% if check_ins_team_link?(@current_membership) %>
+          <%= link_to "My team", check_ins_team_index_path(@current_company.slug), class: "block pl-10 pr-4 py-1.5 text-sm text-[#8aaa95] hover:text-white" %>
+        <% end %>
+        <% if @current_membership&.hr_or_above? %>
+          <%= link_to "Tracker", check_ins_tracker_path(@current_company.slug), class: "block pl-10 pr-4 py-1.5 text-sm text-[#8aaa95] hover:text-white" %>
+        <% end %>
+
         <%# ── HR & Payroll — hr_admin and above ── %>
         <% if @current_membership&.hr_or_above? %>
           <p class="px-3 pt-5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-white/30">People</p>
