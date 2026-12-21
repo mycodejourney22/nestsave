@@ -239,6 +239,26 @@ Rails.application.routes.draw do
       get "people/:membership_id", to: "people#show",  as: :person
     end
 
+    # Monthly check-ins: everyone can reach their own. Who can read what is in
+    # CheckInPolicy. (OKR progress check-ins above are a different thing.)
+    namespace :check_ins do
+      root to: "mine#index"                      # as a report: my check-ins
+      resources :team, only: [:index]            # as a manager: my direct reports this month
+      # Fixed paths must come before `resources :check_ins`, or "tracker" is read as an :id.
+      get   "tracker",                to: "tracker#index",   as: :tracker # super admin and HR (HR: status only)
+      get   "tracker/:membership_id", to: "tracker#show",    as: :tracker_person
+      patch "settings",               to: "settings#update", as: :settings # super admin only
+      post  "request",                to: "requests#create", as: :request
+      resources :check_ins, only: [:show, :edit, :update], path: "" do
+        member do
+          patch :log
+          patch :confirm
+          patch :dispute
+          patch :cancel
+        end
+      end
+    end
+
     namespace :manager do
       resources :job_applications, only: [:index, :show] do
         member do

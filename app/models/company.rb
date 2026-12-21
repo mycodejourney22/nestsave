@@ -10,6 +10,7 @@ class Company < ApplicationRecord
   has_many :payroll_runs, dependent: :destroy
   has_many :review_cycles,       -> { kept }, dependent: :destroy
   has_many :performance_reviews, -> { kept }, dependent: :destroy
+  has_many :check_ins,           -> { kept }
   has_many :hiring_needs,        dependent: :destroy
   has_many :job_openings,        -> { kept }
   has_many :candidates,          -> { kept }
@@ -22,11 +23,14 @@ class Company < ApplicationRecord
   validates :payroll_day,   presence: true, numericality: { only_integer: true, in: 1..28 }
   validates :candidate_retention_months, numericality: { only_integer: true, in: 1..36 }
   validates :careers_intro, length: { maximum: 2_000 }
+  validates :check_in_reminder_day, numericality: { only_integer: true, in: 1..25 }
   validates :timezone,      presence: true, inclusion: { in: ActiveSupport::TimeZone.all.map(&:name) }
 
   validate :owner_is_an_active_super_admin, if: -> { owner_membership_id.present? && will_save_change_to_owner_membership_id? }
 
   before_validation :generate_slug, if: -> { slug.blank? && name.present? }
+
+  before_create -> { self.check_ins_start_on ||= Date.current.next_month.beginning_of_month }
 
   scope :active, -> { kept.where(active: true) }
 

@@ -45,6 +45,9 @@ class CompanyMembership < ApplicationRecord
 
   # Leaving (or a cancelled invite) ends any open probation and its reminders.
   after_update_commit :cancel_open_probation, if: :probation_should_end?
+  # So does their open monthly check-in. Their reports' ones move to a new
+  # manager in the daily job (CheckIns::ReassignService).
+  after_update_commit :cancel_open_check_ins, if: :probation_should_end?
 
   delegate :current_salary, :job_title, :department, to: :employee_profile, allow_nil: true
 
@@ -126,6 +129,10 @@ class CompanyMembership < ApplicationRecord
 
   def cancel_open_probation
     Probations::CancelService.call_for_departure(membership: self)
+  end
+
+  def cancel_open_check_ins
+    CheckIns::CancelService.call_for_departure(membership: self)
   end
 
   def outstanding_advance_balance

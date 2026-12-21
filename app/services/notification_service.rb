@@ -1,5 +1,5 @@
 class NotificationService
-  def self.create(user:, company:, title:, category:, body: nil, link: nil, event: nil)
+  def self.create(user:, company:, title:, category:, body: nil, link: nil, event: nil, notifiable: nil)
     return unless user && company
 
     Notification.create!(
@@ -10,6 +10,7 @@ class NotificationService
       link:     link,
       category: category,
       event:    event,
+      notifiable: notifiable,
       channel:  :in_app,
       sent:     true,
       sent_at:  Time.current

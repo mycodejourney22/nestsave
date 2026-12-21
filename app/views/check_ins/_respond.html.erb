@@ -1,0 +1,25 @@
+<%# Confirm / Something's not right, for the report. Local: check_in %>
+<% if policy(check_in).confirm? %>
+  <% slug = @current_company.slug %>
+  <div class="mt-5 pt-5 border-t border-gray-100">
+    <% if check_in.disputed? %>
+      <p class="mb-3 text-sm text-gray-600">You said this isn't right. Confirm it once it's been put right.</p>
+    <% end %>
+    <div class="flex flex-wrap items-start gap-3">
+      <%= button_to "Confirm", confirm_check_ins_check_in_path(slug, check_in), method: :patch,
+            class: "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" %>
+      <details class="flex-1 min-w-[16rem]">
+        <summary class="inline-block cursor-pointer list-none bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium">Something's not right</summary>
+        <%= form_with url: dispute_check_ins_check_in_path(slug, check_in), method: :patch, class: "mt-3 space-y-3" do |f| %>
+          <div>
+            <label for="dispute_note_<%= check_in.id %>" class="block text-sm font-medium text-gray-700 mb-1.5">What isn't right?</label>
+            <%= text_area_tag :dispute_note, nil, id: "dispute_note_#{check_in.id}", rows: 3, required: true, maxlength: CheckIn::MAX_NOTE,
+                  class: "w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+            <p class="text-xs text-gray-500 mt-1">Your manager and the owner will see this.</p>
+          </div>
+          <%= f.submit "Send", class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+        <% end %>
+      </details>
+    </div>
+  </div>
+<% end %>

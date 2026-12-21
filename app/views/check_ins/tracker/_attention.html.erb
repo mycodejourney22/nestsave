@@ -1,0 +1,13 @@
+<%# Local: check_ins %>
+<% check_ins.each do |check_in| %>
+  <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+    <div class="text-sm">
+      <span class="font-semibold text-gray-900"><%= check_in.manager_name %> and <%= check_in.report_name %></span>
+      <span class="text-gray-500"> · <%= check_in.month_label %></span>
+    </div>
+    <div class="flex items-center gap-3">
+      <%= check_in_badge(check_in) %>
+      <%= link_to "View", check_ins_check_in_path(@current_company.slug, check_in), class: "text-sm font-semibold text-primary-700 hover:underline" %>
+    </div>
+  </li>
+<% end %>

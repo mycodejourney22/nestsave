@@ -1,0 +1,96 @@
+<%# Super admins and HR. Statuses only: never notes. %>
+<% slug = @current_company.slug %>
+<% card = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<%= render "check_ins/header", tab: "tracker", subtitle: "Every manager's monthly check-ins with the people who report to them." %>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="<%= card %> p-5">
+    <p class="text-sm text-gray-500">Done this month</p>
+    <p class="mt-2"><span class="text-2xl font-semibold text-gray-900"><%= @this_month.done %></span><span class="text-gray-400"> of <%= @this_month.total %></span></p>
+    <p class="mt-2 text-sm text-gray-500"><%= @this_month.confirmed %> confirmed</p>
+  </div>
+  <div class="<%= card %> p-5">
+    <p class="text-sm text-gray-500">Completed last month</p>
+    <p class="mt-2 text-2xl font-semibold text-gray-900"><%= @last_month.rate ? "#{@last_month.rate}%" : "–" %></p>
+    <p class="mt-2 text-sm text-gray-500"><%= @last_month.total.zero? ? "No check-ins" : "#{@last_month.confirmed} of #{@last_month.total} confirmed" %></p>
+  </div>
+  <div class="<%= card %> p-5">
+    <p class="text-sm text-gray-500">Missed, last 3 months</p>
+    <p class="mt-2 text-2xl font-semibold <%= @missed_count.positive? ? 'text-red-700' : 'text-gray-900' %>"><%= @missed_count %></p>
+  </div>
+  <div class="<%= card %> p-5">
+    <p class="text-sm text-gray-500">Disputed</p>
+    <p class="mt-2 text-2xl font-semibold <%= @disputed.any? ? 'text-amber-700' : 'text-gray-900' %>"><%= @disputed.size %></p>
+    <p class="mt-2 text-sm text-gray-500">Not counted as done</p>
+  </div>
+</div>
+
+<div class="flex items-center justify-between mb-3">
+  <h2 class="text-base font-semibold text-gray-900">Last 6 months</h2>
+  <%= link_to "Export CSV", check_ins_tracker_path(slug, format: :csv), class: "text-sm font-medium text-primary-600 hover:text-primary-700" if @managers.any? %>
+</div>
+<div class="<%= card %> overflow-x-auto mb-8">
+  <% if @managers.empty? %>
+    <p class="py-14 text-center text-sm text-gray-500">
+      <% start = @current_company.check_ins_start_on %>
+      <%= start && start > Date.current ? "The first check-ins open on #{start.strftime('%-d %B %Y')}." : "No check-ins yet." %>
+    </p>
+  <% else %>
+    <table id="tracker_grid" class="min-w-full">
+      <thead>
+        <tr class="bg-gray-50/70 border-b border-gray-100">
+          <th class="text-left px-5 py-3.5 text-xs font-semibold text-gray-500">Manager</th>
+          <% @months.each do |month| %>
+            <th class="text-center px-3 py-3.5 text-xs font-semibold text-gray-500 whitespace-nowrap"><%= month.strftime("%b %Y") %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @managers.each do |manager| %>
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <%= link_to manager.display_name, check_ins_tracker_person_path(slug, manager.id), class: "text-sm font-semibold text-primary-700 hover:text-primary-800" %>
+            </td>
+            <% @months.each do |month| %>
+              <% cell = @stats.cell(manager.id, month) %>
+              <td class="px-3 py-3.5 text-center">
+                <%= link_to cell.to_s, check_ins_tracker_person_path(slug, manager.id, anchor: month.strftime("%Y-%m")),
+                      title: ("#{cell.missed} missed" if cell.missed.positive?),
+                      class: "inline-block min-w-[3rem] rounded-lg px-2 py-1 text-sm font-medium #{check_in_cell_class(cell)}" %>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>
+
+<h2 class="text-base font-semibold text-gray-900 mb-3">Needs attention</h2>
+<div class="<%= card %> overflow-hidden mb-8">
+  <% if (@disputed + @missed + @unconfirmed).empty? %>
+    <p class="py-12 text-center text-sm text-gray-500">Nothing missed, disputed or waiting for confirmation.</p>
+  <% else %>
+    <ul class="divide-y divide-gray-100">
+      <%= render "check_ins/tracker/attention", check_ins: @disputed + @missed + @unconfirmed %>
+    </ul>
+  <% end %>
+</div>
+
+<% if CheckInPolicy.new(current_user, @current_company).settings? %>
+  <section class="<%= card %> p-6">
+    <h2 class="text-base font-semibold text-gray-900">Settings</h2>
+    <%= form_with model: @current_company, url: check_ins_settings_path(slug), method: :patch, scope: :company, class: "mt-4 flex flex-wrap items-end gap-5" do |f| %>
+      <div>
+        <%= f.label :check_in_reminder_day, "Reminder day of the month", class: "block text-sm font-medium text-gray-700 mb-1.5" %>
+        <%= f.number_field :check_in_reminder_day, min: 1, max: 25, required: true,
+              class: "w-28 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-primary-500 focus:ring-primary-500" %>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-gray-900 py-2">
+        <%= f.check_box :check_ins_enabled, class: "rounded border-gray-300 text-primary-600 focus:ring-primary-500" %>
+        Monthly check-ins and reminders are on
+      </label>
+      <%= f.submit "Save", class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer" %>
+    <% end %>
+  </section>
+<% end %>

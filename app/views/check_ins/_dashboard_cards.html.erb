@@ -1,0 +1,22 @@
+<%# Employee and manager dashboard. %>
+<% slug = @current_company.slug %>
+<% to_hold = check_ins_to_hold_count(@current_membership) %>
+<% if to_hold.positive? %>
+  <div id="check_ins_to_hold" class="bg-white rounded-2xl border border-primary-200 shadow-sm px-6 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm font-semibold text-gray-900"><%= pluralize(to_hold, "check-in") %> to hold this month</p>
+    <%= link_to "View my team", check_ins_team_index_path(slug), class: "text-sm font-semibold text-primary-700 hover:underline" %>
+  </div>
+<% end %>
+<% if (mine = my_check_in_this_month(@current_membership)) %>
+  <div id="my_check_in" class="bg-white rounded-2xl border border-gray-200 shadow-sm px-6 py-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="text-sm font-semibold text-gray-900">Your <%= mine.month_name %> check-in with <%= mine.manager_name %></p>
+      <p class="text-sm text-gray-500 mt-0.5"><%= mine.held? ? "Held on #{check_in_date(mine.held_on)}" : "Not held yet" %></p>
+    </div>
+    <% if policy(mine).confirm? %>
+      <%= link_to "Read and confirm", check_ins_check_in_path(slug, mine), class: "bg-primary-500 hover:bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold" %>
+    <% else %>
+      <%= link_to "View", check_ins_root_path(slug), class: "text-sm font-medium text-primary-700 hover:underline" %>
+    <% end %>
+  </div>
+<% end %>

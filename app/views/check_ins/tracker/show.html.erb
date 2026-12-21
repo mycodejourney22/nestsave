@@ -1,0 +1,28 @@
+<%# One manager's check-ins by month. Statuses only: notes are on each check-in, for those allowed. %>
+<% slug = @current_company.slug %>
+<div class="max-w-3xl">
+  <%= link_to "Back to tracker", check_ins_tracker_path(slug), class: "text-sm font-medium text-primary-600 hover:text-primary-700" %>
+  <h1 class="text-2xl font-semibold text-gray-900 mt-3 mb-6"><%= @manager.display_name %>'s check-ins</h1>
+  <% if @by_month.empty? %>
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm py-14 text-center text-sm text-gray-500">No check-ins yet.</div>
+  <% end %>
+  <% @by_month.each do |month, check_ins| %>
+    <section id="<%= month.strftime("%Y-%m") %>" class="mb-6">
+      <h2 class="text-base font-semibold text-gray-900 mb-3"><%= month.strftime("%B %Y") %></h2>
+      <ul class="bg-white rounded-2xl border border-gray-200 shadow-sm divide-y divide-gray-100">
+        <% check_ins.sort_by { |c| c.report_name.downcase }.each do |check_in| %>
+          <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+            <div>
+              <p class="text-sm font-semibold text-gray-900"><%= check_in.report_name %></p>
+              <% if check_in.held? %><p class="text-xs text-gray-500">Held on <%= check_in_date(check_in.held_on) %></p><% end %>
+            </div>
+            <div class="flex items-center gap-3">
+              <%= check_in_badge(check_in) %>
+              <%= link_to "View", check_ins_check_in_path(slug, check_in), class: "text-sm font-semibold text-primary-700 hover:underline" %>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

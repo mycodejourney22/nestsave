@@ -1,0 +1,61 @@
+<%# The person's own check-ins as the report. Never the private note. %>
+<% slug = @current_company.slug %>
+<% card = "bg-white rounded-2xl border border-gray-200 shadow-sm" %>
+<%= render "check_ins/header", tab: "mine", subtitle: "A conversation with your manager every month. They log it and you confirm it." %>
+
+<section class="<%= card %> p-6 mb-8">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-base font-semibold text-gray-900"><%= @month.strftime("%B %Y") %></h2>
+        <%= check_in_badge(@current) if @current %>
+      </div>
+      <p class="text-sm text-gray-500 mt-1">
+        <% if @current.nil? %>
+          <%= @manager ? "No check-in is due with #{@manager.display_name} this month." : "No check-in is due this month." %>
+        <% elsif @current.held? %>
+          Held on <%= check_in_date(@current.held_on) %> with <%= @current.manager_name %>
+        <% elsif @current.due? %>
+          Not held yet with <%= @current.manager_name %>
+        <% elsif @current.cancelled? %>
+          Cancelled: <%= @current.cancelled_reason %>
+        <% end %>
+      </p>
+    </div>
+    <% if !@owner && CheckInPolicy.new(current_user, @current_company).request_one? %>
+      <% if @last_asked_at && @last_asked_at > CheckIns::RequestService::EVERY.ago %>
+        <p class="text-sm text-gray-500">You asked for a check-in on <%= check_in_date(@last_asked_at) %></p>
+      <% else %>
+        <%= button_to "Ask for a check-in", check_ins_request_path(slug), method: :post,
+              class: "bg-white border border-gray-200 hover:border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium" %>
+      <% end %>
+    <% end %>
+  </div>
+  <% if @current&.held? %>
+    <div class="mt-5"><%= render "check_ins/notes", check_in: @current %></div>
+    <%= render "check_ins/respond", check_in: @current %>
+  <% end %>
+</section>
+
+<h2 class="text-base font-semibold text-gray-900 mb-3">History</h2>
+<% if @history.empty? %>
+  <div class="<%= card %> py-12 text-center text-sm text-gray-500">Your past check-ins will appear here.</div>
+<% else %>
+  <div class="space-y-4">
+    <% @history.each do |check_in| %>
+      <article class="<%= card %> p-6">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-sm font-semibold text-gray-900"><%= link_to check_in.month_label, check_ins_check_in_path(slug, check_in), class: "hover:text-primary-700" %></h3>
+          <%= check_in_badge(check_in) %>
+        </div>
+        <p class="text-sm text-gray-500 mt-1">
+          <%= "Held on #{check_in_date(check_in.held_on)} with " if check_in.held? %><%= check_in.manager_name %>
+        </p>
+        <% if check_in.held? %>
+          <div class="mt-4"><%= render "check_ins/notes", check_in: check_in %></div>
+          <%= render "check_ins/respond", check_in: check_in %>
+        <% end %>
+      </article>
+    <% end %>
+  </div>
+<% end %>

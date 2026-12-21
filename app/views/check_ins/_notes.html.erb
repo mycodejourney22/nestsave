@@ -1,0 +1,11 @@
+<%# Shared notes only. Never add the private note here: the report sees this.
+    Render it only when policy(check_in).notes? Local: check_in %>
+<dl class="space-y-4">
+  <% CheckIn::NOTES.each do |field, (label, _prompt)| %>
+    <% next if check_in[field].blank? %>
+    <div>
+      <dt class="text-xs font-semibold text-gray-500"><%= label %></dt>
+      <dd class="mt-1 text-sm text-gray-900 whitespace-pre-line break-words"><%= check_in[field] %></dd>
+    </div>
+  <% end %>
+</dl>
