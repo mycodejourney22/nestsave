@@ -63,6 +63,16 @@ class EmployeeProfile < ApplicationRecord
   end
 
   def generate_employee_number
-    self.employee_number ||= "EMP-#{SecureRandom.random_number(9000) + 1000}"
+    self.employee_number ||= unused_employee_number
+  end
+
+  # Numbers are unique across all companies, including soft-deleted profiles.
+  # Six digits, because the November 2026 bot sign-ups used up much of the old
+  # four-digit range and new employees then failed with "already been taken".
+  def unused_employee_number
+    loop do
+      number = "EMP-#{SecureRandom.random_number(900_000) + 100_000}"
+      return number unless EmployeeProfile.exists?(employee_number: number)
+    end
   end
 end
