@@ -86,7 +86,7 @@
           <td class="px-5 py-3"><%= stage_badge(app.stage) %></td>
           <td class="px-5 py-3 text-gray-700"><%= app.source_line %></td>
           <td class="px-5 py-3 text-gray-700"><%= app.rating ? "#{app.rating} / 5" : "—" %></td>
-          <td class="px-5 py-3 text-gray-500 whitespace-nowrap"><%= app.created_at.strftime("%-d %b %Y") %></td>
+          <td class="px-5 py-3 text-gray-500 whitespace-nowrap"><%= local_time_tag(app.created_at, @current_company, year: true) %></td>
         </tr>
       <% end %>
     </tbody>

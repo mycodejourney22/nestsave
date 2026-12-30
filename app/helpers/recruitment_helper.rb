@@ -104,11 +104,11 @@ module RecruitmentHelper
     time&.in_time_zone(company.timezone)
   end
 
-  # "29 Dec, 14:05" in the company's zone; the local-time controller then shows
+  # "29 Dec, 14:05" ("29 Dec 2026, 14:05" with year: true) in the company's zone; the local-time controller then shows
   # it in the viewer's own zone (sign-up sets every company's zone to London).
-  def local_time_tag(time, company)
-    time_tag time, in_company_zone(time, company).strftime("%-d %b, %H:%M"),
-             datetime: time.utc.iso8601, data: { controller: "local-time" }
+  def local_time_tag(time, company, year: false)
+    time_tag time, in_company_zone(time, company).strftime(year ? "%-d %b %Y, %H:%M" : "%-d %b, %H:%M"),
+             datetime: time.utc.iso8601, data: { controller: "local-time", local_time_year_value: year }
   end
 
   private
