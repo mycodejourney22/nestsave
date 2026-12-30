@@ -223,6 +223,13 @@ class JobOpeningsTest < ActionDispatch::IntegrationTest
     assert_includes ben_card.text, "Referral · Ada O."
   end
 
+  test "board cards show when the application came in, in the company's time zone" do
+    companies(:studio_a).update!(timezone: "West Central Africa")
+    job_applications(:ben_prod_new).update!(created_at: Time.utc(2026, 12, 29, 23, 30))
+    get "/#{@slug}/admin/job_openings/#{job_openings(:prod_designer).id}"
+    assert_select "article time[data-controller='local-time'][datetime='2026-12-29T23:30:00Z']", text: "30 Dec, 00:30"
+  end
+
   test "general board lists applications without an opening" do
     get "/#{@slug}/admin/job_openings/general"
     assert_response :success
