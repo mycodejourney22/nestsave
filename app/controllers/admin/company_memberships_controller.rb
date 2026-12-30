@@ -21,6 +21,7 @@ module Admin
       full_name = membership_params[:full_name].to_s.strip
       email     = membership_params[:email].to_s.strip.downcase
       token     = SecureRandom.urlsafe_base64(32)
+      failure   = nil
 
       ActiveRecord::Base.transaction do
         @membership = CompanyMembership.create!(
@@ -47,14 +48,17 @@ module Admin
           start_probation: membership_params[:start_probation] != "0"
         )
 
-        raise ActiveRecord::Rollback, result.error unless result.success?
+        unless result.success?
+          failure = result.error
+          raise ActiveRecord::Rollback
+        end
 
         if membership_params[:team_id].present?
           result.value.update!(team_id: membership_params[:team_id])
         end
       end
 
-      if @membership.persisted? && @membership.employee_profile.present?
+      if failure.nil?
         PayrollAdminMailer.invite_employee_to_platform(@membership).deliver_later
         PayrollAdminMailer.invite_employee(@membership).deliver_later
 
@@ -72,6 +76,9 @@ module Admin
         redirect_to admin_company_memberships_path(@current_company.slug),
                     notice: "Invitation sent to #{email}."
       else
+        Rails.logger.warn("[Invites] not sent company=#{@current_company.slug} reason=#{failure}")
+        @membership.errors.add(:base, failure)
+        @teams = @current_company.teams.active.order(:name)
         load_hired_application
         render :new, status: :unprocessable_entity
       end
