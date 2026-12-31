@@ -1,0 +1,6 @@
+<%# A progress bar: solid for taken, lighter for approved but not taken yet. locals: usage %>
+<div class="h-2 rounded-full bg-gray-200 overflow-hidden flex" role="img"
+     aria-label="<%= usage.percent %>% taken, <%= usage.booked_percent %>% booked">
+  <div class="h-full bg-primary-500" style="width: <%= usage.percent %>%"></div>
+  <div class="h-full bg-primary-500 opacity-40" style="width: <%= usage.booked_percent %>%"></div>
+</div>

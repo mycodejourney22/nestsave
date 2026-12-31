@@ -108,6 +108,8 @@ Rails.application.routes.draw do
         end
       end
 
+      resource  :team_leave, only: [:show], controller: "team_leave"
+
       resources :leave_balances, only: [:create] do
         member { patch :override }
       end
@@ -280,6 +282,8 @@ Rails.application.routes.draw do
       resources :probation_reviews, only: [:index, :edit, :update] do
         member { patch :submit }
       end
+
+      resource  :team_leave, only: [:show], controller: "team_leave"
 
       resources :leave_requests, only: [:index] do
         member do

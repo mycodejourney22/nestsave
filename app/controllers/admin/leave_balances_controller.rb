@@ -24,21 +24,11 @@ module Admin
                      .where(company_memberships: { company_id: @current_company.id })
                      .find(params[:employee_profile_id])
 
-      balance = profile.leave_balances.find_or_initialize_by(
-        leave_type: leave_type,
-        year:       Date.current.year
-      )
-      if balance.new_record?
-        balance.total_days    = leave_type.default_days
-        balance.accrued_days  = leave_type.default_days
-        balance.used_days     = 0
-        balance.override_days = 0
-        balance.save!
-      end
+      balance = LeaveBalance.find_or_build(profile: profile, leave_type: leave_type, year: Date.current.year)
 
       result = Leave::OverrideBalanceService.call(
         balance:       balance,
-        new_remaining: params[:remaining_days].to_f,
+        new_remaining: params[:remaining_days],
         admin:         current_user,
         reason:        params[:reason]
       )
@@ -59,7 +49,7 @@ module Admin
                    .find(params[:id])
       result = Leave::OverrideBalanceService.call(
         balance:       @balance,
-        new_remaining: params[:remaining_days].to_f,
+        new_remaining: params[:remaining_days],
         admin:         current_user,
         reason:        params[:reason]
       )

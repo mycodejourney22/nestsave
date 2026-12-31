@@ -18,15 +18,7 @@ module Employee
                          .where(year: Date.current.year)
                          .index_by(&:leave_type_id)
         @leave_balances = annual_types.map do |lt|
-          existing[lt.id] || LeaveBalance.new(
-            employee_profile: @profile,
-            leave_type:       lt,
-            year:             Date.current.year,
-            total_days:       lt.default_days,
-            accrued_days:     lt.default_days,
-            used_days:        0,
-            override_days:    0
-          )
+          existing[lt.id] || LeaveBalance.build_default(profile: @profile, leave_type: lt, year: Date.current.year)
         end
       else
         @leave_balances = []
