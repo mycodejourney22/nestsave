@@ -6,17 +6,16 @@ module Leave
 
     def initialize(balance, new_remaining, admin, reason)
       @balance       = balance
-      @new_remaining = new_remaining.to_f
+      @new_remaining = new_remaining.to_d
       @admin         = admin
       @reason        = reason
     end
 
     def call
-      current_used = @balance.used_days
-      new_accrued  = current_used + @new_remaining
+      earned = @balance.earned_days
       @balance.update!(
-        accrued_days:  new_accrued,
-        override_days: @new_remaining - (@balance.accrued_days - current_used),
+        accrued_days:  earned,
+        override_days: @new_remaining + @balance.used_days - earned,
         overridden_by: @admin.id,
         overridden_at: Time.current
       )

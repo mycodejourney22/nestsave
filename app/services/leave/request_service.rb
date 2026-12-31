@@ -12,16 +12,16 @@ module Leave
 
     def call
       ActiveRecord::Base.transaction do
-        balance = find_or_create_balance
         request = @profile.leave_requests.build(
           leave_type:    @leave_type,
-          leave_balance: balance,
           start_date:    @params[:start_date],
           end_date:      @params[:end_date],
           reason:        @params[:reason],
           status:        :pending,
           requested_at:  Time.current
         )
+        # Saved with the request, and only if the request is valid.
+        request.leave_balance = balance_for(request)
         return Result.failure(request.errors.full_messages.join(", ")) unless request.save
         notify_reviewers(request)
         Result.success(request)
@@ -32,25 +32,10 @@ module Leave
 
     private
 
-    def find_or_create_balance
-      return nil unless @leave_type.requires_balance?
-      @profile.leave_balances.find_or_create_by!(
-        leave_type: @leave_type,
-        year:       Date.current.year
-      ) do |b|
-        b.total_days   = @leave_type.default_days
-        b.accrued_days = accrued_so_far
-      end
-    end
-
-    def accrued_so_far
-      return @leave_type.default_days unless @leave_type.accrues_monthly?
-      months_worked = [
-        (Date.current.year * 12 + Date.current.month) -
-        (@profile.employment_start_date.year * 12 + @profile.employment_start_date.month),
-        Date.current.month
-      ].min
-      (months_worked * @leave_type.default_days / 12.0).round(1)
+    # The balance of the year the leave starts in, not the year it's requested in.
+    def balance_for(request)
+      return unless @leave_type.requires_balance? && request.start_date
+      LeaveBalance.find_or_build(profile: @profile, leave_type: @leave_type, year: request.start_date.year)
     end
 
     def notify_reviewers(request)

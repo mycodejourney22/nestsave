@@ -42,6 +42,8 @@ module Admin
       @leave_types      = @current_company.leave_types.active.order(:name)
       existing_balances = LeaveBalance.for_employee_this_year(@profile).includes(:leave_type)
       @leave_balances   = existing_balances.index_by(&:leave_type_id)
+      @next_year_balances = LeaveBalance.where(employee_profile: @profile, year: Date.current.year + 1)
+                                        .includes(:leave_type).index_by(&:leave_type_id)
       @leave_requests   = @profile.leave_requests.includes(:leave_type).order(requested_at: :desc)
       load_performance_reviews if @tab == "performance"
       load_probation if @tab == "probation"

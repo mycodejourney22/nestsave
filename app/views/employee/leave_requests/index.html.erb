@@ -39,12 +39,15 @@
             <div class="h-full bg-white/70 rounded-full transition-all" style="width: <%= pct %>%"></div>
           </div>
           <div class="flex items-center gap-6 mt-3 text-xs text-white/50">
-            <span><%= annual.accrued_days.to_i %> accrued</span>
+            <span><%= annual.earned_days.to_i %> accrued</span>
             <span><%= annual.used_days.to_i %> used</span>
             <% if annual.override_days != 0 %>
               <span><%= annual.override_days > 0 ? "+" : "" %><%= annual.override_days %> adjusted</span>
             <% end %>
           </div>
+          <% if (next_year = @next_year_balances[annual.leave_type_id]) %>
+            <p class="mt-3 text-xs text-white/70"><%= next_year.year %>: <%= next_year.used_days.to_i %> of <%= next_year.full_year_allowance.to_i %> days already approved</p>
+          <% end %>
         <% else %>
           <p class="text-4xl font-bold leading-none">Unlimited</p>
           <p class="text-white/60 text-sm mt-1">no cap on days</p>

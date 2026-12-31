@@ -1,0 +1,30 @@
+<%# locals: people %>
+<% days = ->(n) { number_with_precision(n, precision: 1, strip_insignificant_zeros: true) } %>
+<div class="overflow-x-auto">
+  <table class="min-w-full">
+    <thead>
+      <tr class="bg-gray-50/70 border-b border-gray-100">
+        <% [["Employee", "text-left"], ["Taken", "text-left"], ["Booked", "text-right"], ["Awaiting approval", "text-right hidden sm:table-cell"], ["Left to book", "text-right"]].each do |label, css| %>
+          <th scope="col" class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-gray-400 <%= css %>"><%= label %></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      <% people.each do |person| %>
+        <tr>
+          <td class="px-5 py-4">
+            <p class="text-sm font-medium text-gray-900"><%= person.name %></p>
+            <% if person.nothing_planned? %><p class="text-xs text-amber-700 mt-0.5">Nothing booked</p><% end %>
+          </td>
+          <td class="px-5 py-4" style="min-width: 10rem">
+            <p class="text-sm text-gray-700 mb-1.5"><span class="font-semibold"><%= person.percent %>%</span> · <%= days.(person.taken) %> of <%= days.(person.allowance) %></p>
+            <%= render "shared/team_leave/progress", usage: person %>
+          </td>
+          <td class="px-5 py-4 text-sm text-gray-600 text-right"><%= days.(person.booked) %></td>
+          <td class="px-5 py-4 text-sm text-gray-600 text-right hidden sm:table-cell"><%= days.(person.pending) %></td>
+          <td class="px-5 py-4 text-sm font-medium text-gray-900 text-right"><%= days.(person.left) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

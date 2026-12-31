@@ -19,7 +19,8 @@ class LeaveRequest < ApplicationRecord
 
   validates :start_date, :end_date, :total_days, presence: true
   validate  :end_date_after_start_date
-  validate  :sufficient_balance, if: :requires_balance?
+  validate  :not_longer_than_a_year, on: :create
+  validate  :sufficient_balance, if: :check_balance?
   validate  :no_overlapping_requests
 
   before_validation { self.requested_at ||= Time.current }
@@ -28,6 +29,19 @@ class LeaveRequest < ApplicationRecord
   delegate :user,    to: :employee_profile
   delegate :company, to: :employee_profile
 
+  # Leave over New Year uses days from both years: { 2026 => 4, 2027 => 5 }
+  def days_by_year
+    return {} unless start_date && end_date && end_date >= start_date
+    (start_date.year..end_date.year).to_h do |year|
+      [year, days_between(Date.new(year, 1, 1), Date.new(year, 12, 31))]
+    end
+  end
+
+  # How many days of this leave fall between two dates, both included.
+  def days_between(from, to)
+    ([end_date, to].min - [start_date, from].max).to_i.succ.clamp(0..)
+  end
+
   private
 
   def calculate_total_days
@@ -35,15 +49,26 @@ class LeaveRequest < ApplicationRecord
     self.total_days = (end_date - start_date).to_i + 1
   end
 
-  def requires_balance?
-    leave_type&.requires_balance?
+  # Not when declining or cancelling: that must work whatever the balance is.
+  def check_balance?
+    leave_type&.requires_balance? && (pending? || manager_approved? || approved?)
+  end
+
+  def not_longer_than_a_year
+    return unless start_date && end_date
+    errors.add(:end_date, "must be within a year of the start date") if end_date > start_date + 1.year
   end
 
   def sufficient_balance
-    return unless leave_balance && total_days
-    if total_days > leave_balance.remaining_days
-      errors.add(:base,
-        "Insufficient leave balance. You have #{leave_balance.remaining_days} days remaining.")
+    return if leave_balance.nil? || errors.any?
+    days_by_year.each do |year, days|
+      balance = leave_balance if leave_balance.year == year
+      balance ||= LeaveBalance.find_or_build(profile: employee_profile, leave_type: leave_type, year: year)
+      # Next year's monthly days are counted up to when the leave starts.
+      remaining = balance.remaining_days(on: year > Date.current.year ? start_date : Date.current)
+      next if days <= remaining
+      in_year = " for #{year}" if year != Date.current.year
+      errors.add(:base, "Insufficient leave balance. You have #{remaining} days remaining#{in_year}.")
     end
   end
 

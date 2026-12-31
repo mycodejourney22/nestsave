@@ -1,0 +1,14 @@
+<%# Admin — how much leave each studio has taken %>
+<%= render "shared/team_leave/header", years: @years, year: @year, subtitle: "How much annual leave each studio has taken in #{@year}. Open a studio to see its people." %>
+
+<% if @groups.empty? %>
+  <div class="bg-white rounded-xl border border-gray-200 shadow-sm py-14 text-center text-sm text-gray-500">No employees yet.</div>
+<% end %>
+<div class="space-y-4">
+  <% @groups.each do |group| %>
+    <details class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <summary class="block p-5 cursor-pointer hover:bg-gray-50/60"><%= render "shared/team_leave/summary", group: group %></summary>
+      <div class="border-t border-gray-100"><%= render "shared/team_leave/people", people: group.people %></div>
+    </details>
+  <% end %>
+</div>

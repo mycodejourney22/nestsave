@@ -1,0 +1,10 @@
+<%# locals: group %>
+<% days = ->(n) { number_with_precision(n, precision: 1, strip_insignificant_zeros: true) } %>
+<div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+  <h2 class="text-base font-semibold text-gray-900"><%= group.name %></h2>
+  <p class="text-sm text-gray-600"><span class="text-lg font-semibold text-gray-900"><%= group.percent %>%</span> of leave taken</p>
+</div>
+<%= render "shared/team_leave/progress", usage: group %>
+<p class="text-xs text-gray-500 mt-2">
+  <%= days.(group.taken) %> of <%= days.(group.allowance) %> days taken · <%= days.(group.booked) %> booked · <%= days.(group.left) %> left to book
+</p>

@@ -614,6 +614,9 @@
               <p class="text-2xl font-bold text-gray-900">∞</p>
               <p class="text-xs text-gray-400 mt-1">unlimited</p>
             <% end %>
+            <% if (next_year = @next_year_balances[lt.id]) %>
+              <p class="text-xs text-gray-500 mt-2"><%= next_year.year %>: <%= next_year.used_days.to_i %> of <%= next_year.full_year_allowance.to_i %> days approved</p>
+            <% end %>
           </div>
         <% end %>
       </div>

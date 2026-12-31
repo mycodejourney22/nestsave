@@ -58,8 +58,15 @@ module Leave
 
     private
 
+    # Each day comes off the year it falls in.
     def deduct_balance
-      @request.leave_balance.increment!(:used_days, @request.total_days)
+      @request.days_by_year.each do |year, days|
+        balance = LeaveBalance.find_or_build(
+          profile: @request.employee_profile, leave_type: @request.leave_type, year: year
+        )
+        balance.save! if balance.new_record?
+        balance.increment!(:used_days, days)
+      end
     end
   end
 end
