@@ -10,7 +10,7 @@
     </div>
   </div>
   <div class="flex items-center justify-between text-xs mt-3">
-    <span class="text-gray-500">Applied <%= app.created_at.strftime("%-d %b") %></span>
+    <span class="text-gray-500">Applied <%= local_time_tag(app.created_at, @current_company) %></span>
     <span class="<%= app.stale? ? 'text-amber-600 font-semibold' : 'text-gray-500' %>" data-stale="<%= app.stale? %>"><%= app.time_in_stage_label %></span>
   </div>
   <div class="flex items-center justify-between gap-2 mt-2">
