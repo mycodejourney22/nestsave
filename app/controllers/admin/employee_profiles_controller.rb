@@ -45,6 +45,7 @@ module Admin
       @next_year_balances = LeaveBalance.where(employee_profile: @profile, year: Date.current.year + 1)
                                         .includes(:leave_type).index_by(&:leave_type_id)
       @leave_requests   = @profile.leave_requests.includes(:leave_type).order(requested_at: :desc)
+      load_payslips if @tab == "payslips"
       load_performance_reviews if @tab == "performance"
       load_probation if @tab == "probation"
     end
@@ -194,6 +195,18 @@ module Admin
     end
 
     private
+
+    # Finalised months count as payslips even before they are sent. Drafts are
+    # left out because their figures can still change.
+    def load_payslips
+      @payslips = PayrollEntry.joins(:payroll_run)
+                              .where(employee_profile: @profile,
+                                     payroll_runs: { company_id: @current_company.id,
+                                                     status: %w[finalised payslips_sent] })
+                              .includes(:payroll_run, :payroll_items)
+                              .order("payroll_runs.year DESC, payroll_runs.month DESC")
+                              .to_a
+    end
 
     # Confidential: HR only (enforced by require_hr!). HR can't see their own reviews.
     def load_performance_reviews

@@ -113,6 +113,7 @@
       ["overview",         "Overview"],
       ["work_history",     "Work history"],
       ["salary_history",   "Salary history"],
+      ["payslips",         "Payslips"],
       (["performance",     "Performance"] if @current_membership&.hr_or_above?),
       (["probation",       "Probation"] if @current_membership&.hr_or_above?),
       ["leave",            "Leave"],
@@ -358,6 +359,9 @@
       </table>
     </div>
   <% end %>
+
+<% elsif active_tab == "payslips" %>
+  <%= render "admin/employee_profiles/payslips_tab" %>
 
 <% elsif active_tab == "documents" %>
   <div class="flex items-center justify-between mb-5">
